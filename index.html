@@ -893,7 +893,10 @@ async function lookupIsbnLocal(isbnRaw) {
   const results = await Promise.all(order.map(k => ISBN_SOURCES[k](i13, i10).catch(() => null)));
   const out = { isbn: i13 }, used = new Set();
   const fill = (k, v, src) => { if (v === undefined || v === null || v === '') return; v = String(v).trim(); if (v && !out[k]) { out[k] = v; used.add(ISBN_SOURCE_NAMES[src]); } };
-  results.forEach((r, n) => { if (r && !r.__429) ['titulo', 'autor', 'editorial', 'anio', 'paginas', 'genero', 'idioma', 'portada'].forEach(k => fill(k, r[k], order[n])); });
+  // Autor y editorial: primero las bibliotecas nacionales (forma «Apellidos, Nombre», como en un catálogo)
+  const libFirst = ['bne', 'bnf', 'dnb'].map(k => order.indexOf(k)).concat(order.map((k, n) => n).filter(n => !['bne', 'bnf', 'dnb'].includes(order[n])));
+  ['autor', 'editorial'].forEach(k => libFirst.forEach(n => { const r = results[n]; if (r && !r.__429) fill(k, r[k], order[n]); }));
+  results.forEach((r, n) => { if (r && !r.__429) ['titulo', 'anio', 'paginas', 'genero', 'idioma', 'portada'].forEach(k => fill(k, r[k], order[n])); });
   const gb429 = results[0] && results[0].__429;
   if (!out.titulo) throw new Error('No se encontró el ISBN ' + i13 + ' en Google Books, Open Library, BNE, BnF ni DNB.' + (gb429 && !(DB.config && DB.config.gbKey) ? ' Google Books ha agotado su cupo gratuito de hoy: puedes poner tu propia clave en 👤 Cuenta.' : ''));
   if (!out.portada) out.portada = 'https://covers.openlibrary.org/b/isbn/' + i13 + '-L.jpg?default=false';
