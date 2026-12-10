@@ -16,6 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     /* Paleta: #1C1F24 · #3A4452 · #9AA3AD · #F2EEE7 · #C79C5A */
@@ -134,6 +135,28 @@
   .tejuelo { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 70px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); font: 700 14px/1.3 ui-monospace, Menlo, Consolas, monospace; }
   .tejuelo span:last-child { font-weight: 500; }
   #print-area { display: none; }
+  /* --- Acceso --- */
+  body.locked { overflow: hidden; }
+  #auth { position: fixed; inset: 0; z-index: 45; background: radial-gradient(120% 80% at 50% 0%, var(--slate) 0%, var(--ink) 65%); display: flex; align-items: center; justify-content: center; padding: 24px; padding-top: max(24px, env(safe-area-inset-top)); overflow: auto; }
+  #auth[hidden], #auth [hidden] { display: none !important; }
+  .auth-card { width: min(420px, 100%); background: var(--cream); border-radius: 16px; padding: 30px 28px 24px; box-shadow: 0 30px 80px rgba(0,0,0,.45); border-top: 4px solid var(--gold); }
+  .auth-card .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+  .auth-card .logo img { width: 46px; height: 46px; border-radius: 10px; }
+  .auth-card h2 { font-size: 26px; } .auth-card .sub { color: var(--slate); margin: 0 0 18px; font-size: 14px; }
+  #auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--tint-2); border-radius: 10px; padding: 4px; margin-bottom: 16px; }
+  #auth-tabs button { border: 0; background: none; padding: 8px; border-radius: 8px; cursor: pointer; color: var(--slate); font-weight: 700; }
+  #auth-tabs button.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  #auth form { display: grid; gap: 12px; }
+  #auth label { display: grid; gap: 4px; font-size: 13px; color: var(--slate); }
+  #auth input { padding: 10px 12px; font-size: 16px; }
+  #auth-submit { padding: 11px; font-size: 15px; }
+  #auth-msg { font-size: 14px; min-height: 1em; } #auth-msg.err { color: #8a3b2e; } #auth-msg.ok { color: var(--slate); font-weight: 700; }
+  .auth-link { background: none; border: 0; color: var(--slate); text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0; justify-self: start; }
+  .auth-note { font-size: 12px; color: var(--slate); margin-top: 14px; line-height: 1.45; }
+  #sync-pill { min-width: 34px; text-align: center; font-size: 15px; padding: 7px 8px; }
+  #sync-pill[data-state="error"], #sync-pill[data-state="offline"] { color: var(--gold); border-color: var(--gold); }
+  #sync-pill[data-state="syncing"] { animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   /* --- Segmentado de vistas --- */
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--paper); }
   .seg button { border: 0; background: none; padding: 7px 12px; cursor: pointer; color: var(--slate); }
@@ -206,6 +229,28 @@
 </head>
 <body>
 <div id="loading">Abriendo la biblioteca…</div>
+<div id="auth" hidden>
+  <div class="auth-card">
+    <div class="logo"><img src="apple-touch-icon.png" alt=""><div><h2>Mi Biblioteca</h2></div></div>
+    <p class="sub" data-show="login signup">Abre sesión para ver tus libros. Se sincronizan entre tu iPhone, iPad y ordenador.</p>
+    <p class="sub" data-show="recover">Elige una contraseña nueva.</p>
+    <p class="sub" data-show="server">Primero, conecta la app con tu servidor de Supabase (solo hay que hacerlo una vez en cada dispositivo).</p>
+    <p class="sub" data-show="nolib">No se pudo cargar el sistema de sesiones. Comprueba la conexión a internet y vuelve a abrir la app.</p>
+    <div id="auth-tabs" data-show="login signup"><button type="button" data-mode="login">Abrir sesión</button><button type="button" data-mode="signup">Crear cuenta</button></div>
+    <form id="auth-form" data-show="login signup recover server" novalidate>
+      <label data-show="server">Project URL<input id="srv-url" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+      <label data-show="server">Publishable key (o anon key)<input id="srv-key" autocomplete="off" placeholder="sb_publishable_… o eyJ…"></label>
+      <label data-show="login signup">Correo electrónico<input id="auth-email" type="email" autocomplete="username" inputmode="email"></label>
+      <label data-show="login signup recover">Contraseña<input id="auth-pass" type="password" autocomplete="current-password"></label>
+      <label data-show="signup recover">Repite la contraseña<input id="auth-pass2" type="password" autocomplete="new-password"></label>
+      <div id="auth-msg" role="status"></div>
+      <button class="btn primary" id="auth-submit" type="submit">Abrir sesión</button>
+      <button type="button" class="auth-link" id="auth-forgot" data-show="login">¿Olvidaste la contraseña?</button>
+      <button type="button" class="auth-link" id="auth-server" data-show="login signup">Cambiar servidor</button>
+    </form>
+    <p class="auth-note" data-show="signup">Tus libros se guardan en tu cuenta y solo tú puedes verlos.</p>
+  </div>
+</div>
 
 <header>
   <div class="bar">
@@ -215,7 +260,8 @@
       <button data-view="prestamos">Préstamos</button>
       <button data-view="stats">Estadísticas</button>
     </nav>
-    <button class="btn" id="btn-data" title="Archivo de datos, copias de seguridad e importación">💾 Datos</button>
+    <button class="btn" id="sync-pill" title="Sincronización">☁</button>
+    <button class="btn" id="btn-data" title="Cuenta, sincronización y copias de seguridad">👤 Cuenta</button>
     <button class="btn primary" id="btn-add">+ Añadir libro</button>
   </div>
 </header>
@@ -350,17 +396,16 @@
 
 <!-- Diálogo: datos -->
 <dialog id="dlg-data">
-  <div class="dlg-h"><h2 style="font-size:18px">Tus datos</h2><button class="x-close" data-close>×</button></div>
+  <div class="dlg-h"><h2 style="font-size:18px">Cuenta y datos</h2><button class="x-close" data-close>×</button></div>
   <div class="dlg-b">
-    <p id="file-status" style="margin:0 0 14px"></p>
     <div class="data-grid">
-      <div class="panel" id="panel-file">
-        <h3>Archivo de la biblioteca</h3>
-        <p>Guarda todo en un archivo <b>.json</b> dentro de tu carpeta de Google Drive, OneDrive o Dropbox del ordenador. Cada cambio se guarda solo. Funciona en Chrome y Edge.</p>
+      <div class="panel">
+        <h3>Tu cuenta</h3>
+        <p>Sesión iniciada como <b id="account-email"></b>.</p>
+        <p id="sync-status"></p>
         <div class="row">
-          <button class="btn primary small" id="btn-file-new">Guardar en un archivo nuevo…</button>
-          <button class="btn small" id="btn-file-open">Abrir un archivo…</button>
-          <button class="btn small" id="btn-file-reconnect" style="display:none">Reconectar</button>
+          <button class="btn primary small" id="btn-sync">Sincronizar ahora</button>
+          <button class="btn small" id="btn-logout">Cerrar sesión</button>
         </div>
       </div>
       <div class="panel">
@@ -448,92 +493,201 @@ const stars = n => n ? '★'.repeat(+n) + '☆'.repeat(5 - +n) : '';
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
 
-/* ===== Almacenamiento local (sin Google): navegador + archivo JSON opcional ===== */
-const LS_KEY = 'miBiblioteca.v1';
+/* ===== Cuentas y sincronización (Supabase) ===== */
+// Datos del servidor. Si se dejan vacíos, la app los pide una vez en la pantalla de acceso.
+const SUPABASE_URL = '';
+const SUPABASE_KEY = '';
+const CFG_KEY = 'miBiblioteca.server';
+const OLD_LS_KEY = 'miBiblioteca.v1';
 const BOOK_FIELDS = ['id','isbn','titulo','autor','editorial','anio','idioma','paginas','genero','signatura','publico','etiquetas','formato','ubicacion','portada','color','color2','procedencia','estado','inicio','fin','valoracion','progreso','notas','creado','actualizado'];
-const LOAN_FIELDS = ['id','libroId','persona','fechaPrestamo','fechaPrevista','fechaDevolucion','notas'];
-let DB = { books: [], loans: [], config: { metaAnual: '12' }, version: 1 };
-let FILE = { handle: null, ok: false, name: '' };
+const LOAN_FIELDS = ['id','libroId','persona','fechaPrestamo','fechaPrevista','fechaDevolucion','notas','creado','actualizado'];
+const emptyDB = () => ({ books: [], loans: [], config: { metaAnual: '12' }, deleted: {}, version: 2 });
+let DB = emptyDB();
+let SB = null, USER = null;
+let RECOVERING = /type=recovery/.test(location.hash);
+const SYNC = { busy: false, again: false, state: 'idle', last: null, msg: '' };
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(16).slice(2) + Date.now().toString(16)).replace(/-/g, '').slice(0, 8);
 const clean = (o, fields) => { const r = {}; fields.forEach(f => r[f] = o[f] === undefined || o[f] === null ? '' : String(o[f])); return r; };
+const nowIso = () => new Date().toISOString();
+const normalize = d => Object.assign(emptyDB(), d || {}, { books: (d && d.books) || [], loans: (d && d.loans) || [], deleted: (d && d.deleted) || {}, config: Object.assign({ metaAnual: '12' }, d && d.config) });
+const lsKey = () => 'miBiblioteca.u.' + USER.id;
 
+function serverCfg() {
+  if (SUPABASE_URL && SUPABASE_KEY) return { url: SUPABASE_URL, key: SUPABASE_KEY, fixed: true };
+  try { return JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); } catch (e) { return null; }
+}
 function loadLocal() {
-  try { const d = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); if (d && d.books) DB = Object.assign({ loans: [], config: { metaAnual: '12' } }, d); } catch (e) {}
+  DB = emptyDB();
+  try { const d = JSON.parse(localStorage.getItem(lsKey()) || 'null'); if (d && d.books) DB = normalize(d); } catch (e) {}
 }
-let writeTimer = null;
-function persist() {
-  DB.guardado = new Date().toISOString();
-  localStorage.setItem(LS_KEY, JSON.stringify(DB));
-  if (FILE.handle && FILE.ok) { clearTimeout(writeTimer); writeTimer = setTimeout(writeFile, 400); }
-  updateFileStatus();
+function saveLocal() { if (USER) localStorage.setItem(lsKey(), JSON.stringify(DB)); }
+function persist() { DB.guardado = nowIso(); saveLocal(); scheduleSync(); }
+
+/* --- Fusión de cambios entre dispositivos: gana la versión más reciente de cada libro --- */
+const stamp = x => x.actualizado || x.creado || '';
+function mergeList(a, b, deleted) {
+  const m = new Map();
+  [...a, ...b].forEach(x => { const c = m.get(x.id); if (!c || stamp(x) > stamp(c)) m.set(x.id, x); });
+  return [...m.values()].filter(x => !(deleted[x.id] && deleted[x.id] >= stamp(x)));
+}
+function mergeDB(a, b) {
+  const deleted = Object.assign({}, b.deleted);
+  Object.entries(a.deleted || {}).forEach(([k, v]) => { if (!deleted[k] || v > deleted[k]) deleted[k] = v; });
+  const ca = a.config || {}, cb = b.config || {};
+  return Object.assign(emptyDB(), {
+    books: mergeList(a.books, b.books, deleted), loans: mergeList(a.loans, b.loans, deleted), deleted,
+    config: (ca.actualizado || '') >= (cb.actualizado || '') ? ca : cb,
+    seedVhm: !!(a.seedVhm || b.seedVhm), guardado: a.guardado
+  });
+}
+const fingerprint = d => JSON.stringify([d.books.map(x => x.id + stamp(x)).sort(), d.loans.map(x => x.id + stamp(x)).sort(), Object.keys(d.deleted).sort(), d.config, !!d.seedVhm]);
+
+let syncTimer = null;
+function scheduleSync(ms = 1500) { clearTimeout(syncTimer); if (USER) syncTimer = setTimeout(syncNow, ms); setSync(navigator.onLine ? 'pending' : 'offline'); }
+async function syncNow() {
+  if (!SB || !USER) return;
+  if (SYNC.busy) { SYNC.again = true; return; }
+  if (!navigator.onLine) { setSync('offline'); return; }
+  SYNC.busy = true; setSync('syncing');
+  try {
+    const { data, error } = await SB.from('bibliotecas').select('data').eq('user_id', USER.id).maybeSingle();
+    if (error) throw error;
+    const remote = data ? normalize(data.data) : null;
+    const merged = remote ? mergeDB(DB, remote) : DB;
+    const localChanged = fingerprint(merged) !== fingerprint(DB);
+    const remoteChanged = !remote || fingerprint(merged) !== fingerprint(remote);
+    DB = merged; saveLocal();
+    if (remoteChanged) {
+      const { error: e2 } = await SB.from('bibliotecas').upsert({ user_id: USER.id, data: DB, updated_at: nowIso() });
+      if (e2) throw e2;
+    }
+    if (localChanged) reloadUI();
+    SYNC.last = new Date(); setSync('ok');
+  } catch (e) {
+    setSync('error', /relation|does not exist|schema cache/i.test(e.message || '') ? 'Falta crear la tabla «bibliotecas» en Supabase.' : (e.message || String(e)));
+  } finally {
+    SYNC.busy = false;
+    if (SYNC.again) { SYNC.again = false; scheduleSync(300); }
+  }
+}
+function setSync(state, msg) {
+  SYNC.state = state; SYNC.msg = msg || '';
+  const map = { idle: ['', ''], pending: ['…', 'Cambios pendientes de sincronizar'], syncing: ['⟳', 'Sincronizando…'], ok: ['☁', 'Sincronizado'], offline: ['⚠', 'Sin conexión: los cambios se guardan aquí y se sincronizarán al volver la red'], error: ['⚠', 'Error al sincronizar: ' + (msg || '')] };
+  const [icon, txt] = map[state] || map.idle;
+  const pill = document.getElementById('sync-pill');
+  if (pill) { pill.textContent = icon; pill.title = txt; pill.dataset.state = state; }
+  const st = document.getElementById('sync-status');
+  if (st) st.textContent = txt + (state === 'ok' && SYNC.last ? ' · ' + SYNC.last.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '');
 }
 
-/* --- Archivo JSON vinculado (Chrome / Edge en ordenador) --- */
-const FS_OK = 'showSaveFilePicker' in window;
-function idb() { return new Promise((res, rej) => { const r = indexedDB.open('miBiblioteca', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-async function kvSet(k, v) { const db = await idb(); return new Promise(res => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; }); }
-async function kvGet(k) { const db = await idb(); return new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }); }
-async function writeFile() {
-  try { const w = await FILE.handle.createWritable(); await w.write(JSON.stringify(DB, null, 1)); await w.close(); updateFileStatus(); }
-  catch (e) { FILE.ok = false; updateFileStatus(); toast('No se pudo guardar en el archivo: vuelve a conectarlo'); }
-}
-async function readFileInto(handle) {
-  const txt = await (await handle.getFile()).text();
-  if (!txt.trim()) return false;
-  const d = JSON.parse(txt);
-  if (!d.books) throw new Error('El archivo no es una biblioteca válida');
-  DB = Object.assign({ loans: [], config: { metaAnual: '12' } }, d);
-  localStorage.setItem(LS_KEY, JSON.stringify(DB));
+/* --- Sesión --- */
+function initClient() {
+  const cfg = serverCfg();
+  if (!cfg || !window.supabase) return false;
+  SB = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  SB.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') { RECOVERING = true; showAuth('recover'); return; }
+    if (ev === 'SIGNED_OUT' || RECOVERING) return;
+    if (session && session.user && (!USER || USER.id !== session.user.id)) startSession(session.user);
+  });
   return true;
 }
-async function linkHandle(handle, mode) {
-  FILE.handle = handle; FILE.name = handle.name;
-  const perm = await handle.requestPermission({ mode: 'readwrite' });
-  FILE.ok = perm === 'granted';
-  if (!FILE.ok) { updateFileStatus(); return; }
-  await kvSet('fileHandle', handle);
-  if (mode === 'open') await readFileInto(handle); else await writeFile();
-  reloadUI(); updateFileStatus();
-}
-async function fileNew() {
-  const h = await window.showSaveFilePicker({ suggestedName: 'mi-biblioteca.json', types: [{ description: 'Biblioteca (JSON)', accept: { 'application/json': ['.json'] } }] });
-  await linkHandle(h, 'new'); toast('Biblioteca guardada en ' + h.name);
-}
-async function fileOpen() {
-  const [h] = await window.showOpenFilePicker({ types: [{ description: 'Biblioteca (JSON)', accept: { 'application/json': ['.json'] } }] });
-  await linkHandle(h, 'open'); toast('Biblioteca cargada de ' + h.name);
-}
-async function fileReconnect() {
-  const h = FILE.handle || await kvGet('fileHandle'); if (!h) return;
-  FILE.handle = h; FILE.name = h.name;
-  FILE.ok = (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
-  if (FILE.ok) {
-    const fileTime = (await h.getFile()).lastModified;
-    const localTime = DB.guardado ? Date.parse(DB.guardado) : 0;
-    if (fileTime >= localTime - 2000) await readFileInto(h); else await writeFile();
-    reloadUI();
+function offlineUser() {
+  // Sin conexión y sin la librería: recupera el usuario de la sesión guardada para poder leer la copia local.
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (/^sb-.*-auth-token$/.test(k)) { try { const u = JSON.parse(localStorage.getItem(k)).user; if (u && u.id) return u; } catch (e) {} }
   }
-  updateFileStatus();
+  return null;
 }
-async function initFile() {
-  if (!FS_OK) return updateFileStatus();
-  const h = await kvGet('fileHandle').catch(() => null);
-  if (!h) return updateFileStatus();
-  FILE.handle = h; FILE.name = h.name;
-  FILE.ok = (await h.queryPermission({ mode: 'readwrite' })) === 'granted';
-  if (FILE.ok) { try { await readFileInto(h); } catch (e) {} }
-  updateFileStatus();
+async function startSession(user) {
+  if (USER && USER.id === user.id) { hideAuth(); return; }
+  USER = user; loadLocal();
+  // Datos de versiones anteriores sin sesión guardados en este dispositivo: se suman a la cuenta.
+  const old = localStorage.getItem(OLD_LS_KEY);
+  if (old) { try { DB = mergeDB(DB, normalize(JSON.parse(old))); } catch (e) {} localStorage.removeItem(OLD_LS_KEY); saveLocal(); }
+  hideAuth(); reloadUI();
+  $('#account-email').textContent = USER.email || '';
+  if (SB) { await syncNow(); }
+  const added = applySeed();
+  if (added) toast(`Añadidos ${added} libros de valter hugo mãe`);
+  setTimeout(() => queueCovers(), 600);
 }
-function updateFileStatus() {
-  const el = document.getElementById('file-status'), btn = document.getElementById('btn-data');
-  let txt, warn = false;
-  if (FILE.handle && FILE.ok) txt = `✔ Guardando en <b>${esc(FILE.name)}</b>`;
-  else if (FILE.handle) { txt = `⚠ Archivo <b>${esc(FILE.name)}</b> desconectado. Pulsa «Reconectar».`; warn = true; }
-  else { txt = FS_OK ? '⚠ Los datos solo están en este navegador. Guárdalos en un archivo de tu carpeta de Drive/OneDrive o exporta una copia.' : '⚠ En este dispositivo los datos se guardan en la app. Exporta una copia (JSON) de vez en cuando; en iPhone/iPad puedes guardarla en Archivos o Drive, e importarla en otro dispositivo.'; warn = true; }
-  if (el) el.innerHTML = txt;
-  if (btn) btn.classList.toggle('warn', warn && DB.books.length > 0);
-  const rc = document.getElementById('btn-file-reconnect'); if (rc) rc.style.display = FILE.handle && !FILE.ok ? '' : 'none';
+async function endSession() {
+  if (!confirm('¿Cerrar sesión? Tus libros dejarán de verse en este dispositivo hasta que vuelvas a entrar.')) return;
+  try { clearTimeout(syncTimer); await syncNow(); } catch (e) {}
+  if (USER) localStorage.removeItem(lsKey());
+  try { await SB.auth.signOut(); } catch (e) {}
+  USER = null; DB = emptyDB(); reloadUI(); stopCarousel();
+  $$('dialog[open]').forEach(d => d.close());
+  showAuth('login');
+}
+setInterval(() => { if (USER && document.visibilityState === 'visible') syncNow(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (USER && document.visibilityState === 'visible') syncNow(); });
+window.addEventListener('online', () => { if (USER) syncNow(); });
+window.addEventListener('offline', () => { if (USER) setSync('offline'); });
+
+/* --- Pantalla de acceso --- */
+function showAuth(mode) {
+  const el = $('#auth'); el.hidden = false; document.body.classList.add('locked');
+  const cfg = serverCfg();
+  if (!cfg) mode = 'server';
+  else if (!window.supabase && mode !== 'server') mode = 'nolib';
+  el.dataset.mode = mode;
+  $$('#auth [data-show]').forEach(x => x.hidden = !x.dataset.show.split(' ').includes(mode));
+  $$('#auth-tabs button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  $('#auth-msg').textContent = ''; $('#auth-msg').className = '';
+  $('#auth-pass').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  $('#auth-submit').textContent = { login: 'Abrir sesión', signup: 'Crear cuenta', recover: 'Guardar contraseña nueva', server: 'Guardar servidor' }[mode] || 'Continuar';
+  const c = serverCfg(); if (c && !c.fixed) { $('#srv-url').value = c.url; $('#srv-key').value = c.key; }
+  $('#loading').style.display = 'none';
+}
+function hideAuth() { $('#auth').hidden = true; document.body.classList.remove('locked'); $('#loading').style.display = 'none'; }
+function authMsg(t, ok) { const m = $('#auth-msg'); m.textContent = t; m.className = ok ? 'ok' : 'err'; }
+const AUTH_ERR = [[/invalid login credentials/i, 'Correo o contraseña incorrectos.'], [/email not confirmed/i, 'Tienes que confirmar el correo: revisa tu bandeja de entrada.'],
+  [/already registered|already exists/i, 'Ya hay una cuenta con ese correo. Abre sesión.'], [/at least 6|password should be/i, 'La contraseña debe tener al menos 6 caracteres.'],
+  [/rate limit|too many/i, 'Demasiados intentos. Espera un minuto.'], [/failed to fetch|network/i, 'No hay conexión con el servidor.'], [/signups not allowed|signup is disabled/i, 'La creación de cuentas está desactivada en el servidor.']];
+const authErr = e => { const m = (e && e.message) || String(e); const r = AUTH_ERR.find(([re]) => re.test(m)); return r ? r[1] : m; };
+async function authSubmit(e) {
+  e.preventDefault();
+  const mode = $('#auth').dataset.mode, email = $('#auth-email').value.trim(), pass = $('#auth-pass').value, pass2 = $('#auth-pass2').value;
+  const btn = $('#auth-submit'); btn.disabled = true;
+  try {
+    if (mode === 'server') {
+      let url = $('#srv-url').value.trim().replace(/\/+$/, ''), key = $('#srv-key').value.trim();
+      if (!/^https:\/\/.+/.test(url) || key.length < 20) throw new Error('Revisa la dirección (https://….supabase.co) y la clave.');
+      localStorage.setItem(CFG_KEY, JSON.stringify({ url, key }));
+      if (!initClient()) throw new Error('No se pudo cargar la librería de sincronización. ¿Hay conexión?');
+      showAuth('login'); authMsg('Servidor guardado. Ya puedes crear tu cuenta o abrir sesión.', true); return;
+    }
+    if (mode === 'recover') {
+      if (pass.length < 6 || pass !== pass2) throw new Error(pass !== pass2 ? 'Las contraseñas no coinciden.' : 'La contraseña debe tener al menos 6 caracteres.');
+      const { error } = await SB.auth.updateUser({ password: pass }); if (error) throw error;
+      RECOVERING = false; const { data } = await SB.auth.getSession(); history.replaceState(null, '', location.pathname);
+      authMsg('Contraseña cambiada.', true); if (data.session) startSession(data.session.user); return;
+    }
+    if (!email) throw new Error('Escribe tu correo.');
+    if (mode === 'signup') {
+      if (pass.length < 6) throw new Error('La contraseña debe tener al menos 6 caracteres.');
+      if (pass !== pass2) throw new Error('Las contraseñas no coinciden.');
+      const { data, error } = await SB.auth.signUp({ email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) throw error;
+      if (data.session) { startSession(data.session.user); return; }
+      showAuth('login'); $('#auth-email').value = email;
+      authMsg('Cuenta creada. Te hemos enviado un correo: confírmalo y luego abre sesión aquí.', true); return;
+    }
+    const { data, error } = await SB.auth.signInWithPassword({ email, password: pass });
+    if (error) throw error;
+    startSession(data.user);
+  } catch (err) { authMsg(authErr(err)); }
+  finally { btn.disabled = false; }
+}
+async function forgotPassword() {
+  const email = $('#auth-email').value.trim();
+  if (!email) return authMsg('Escribe tu correo y vuelve a pulsar «¿Olvidaste la contraseña?».');
+  const { error } = await SB.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if (error) authMsg(authErr(error)); else authMsg('Te hemos enviado un correo para elegir una contraseña nueva.', true);
 }
 
 /* --- Exportar / importar --- */
@@ -586,8 +740,8 @@ async function importFile(file) {
   const text = await file.text();
   if (/\.json$/i.test(file.name) || text.trim().startsWith('{')) {
     const d = JSON.parse(text); if (!d.books) throw new Error('JSON no válido');
-    if (DB.books.length && !confirm(`Esto sustituirá tus ${DB.books.length} libros actuales por los ${d.books.length} del archivo. ¿Continuar?`)) return;
-    DB = Object.assign({ loans: [], config: { metaAnual: '12' } }, d); persist(); reloadUI(); toast(`Importados ${DB.books.length} libros`); return;
+    const before = DB.books.length; DB = mergeDB(DB, normalize(d)); persist(); reloadUI(); queueCovers();
+    toast(`Copia importada: ${DB.books.length - before} libros nuevos`); return;
   }
   const rows = parseCsv(text);
   const gr = rows.length && 'Exclusive Shelf' in rows[0];
@@ -664,11 +818,11 @@ const LOCAL = {
     if (b.portada !== undefined && (!cur || cur.portada !== b.portada) && b.color === undefined) { b.color = ''; b.color2 = ''; }
     const r = upsertLocal(DB.books, BOOK_FIELDS, b); setTimeout(() => queueCovers(), 50); return r;
   },
-  deleteBook: id => { DB.loans = DB.loans.filter(l => l.libroId !== id); DB.books = DB.books.filter(b => b.id !== id); persist(); return 1; },
+  deleteBook: id => { const t = nowIso(); DB.loans.filter(l => l.libroId === id).forEach(l => DB.deleted[l.id] = t); DB.deleted[id] = t; DB.loans = DB.loans.filter(l => l.libroId !== id); DB.books = DB.books.filter(b => b.id !== id); persist(); return 1; },
   saveLoan: l => upsertLocal(DB.loans, LOAN_FIELDS, l),
-  deleteLoan: id => { DB.loans = DB.loans.filter(l => l.id !== id); persist(); return 1; },
+  deleteLoan: id => { DB.deleted[id] = nowIso(); DB.loans = DB.loans.filter(l => l.id !== id); persist(); return 1; },
   getConfig: () => DB.config,
-  setConfig: c => { DB.config = Object.assign({}, DB.config, c); persist(); return DB.config; },
+  setConfig: c => { DB.config = Object.assign({}, DB.config, c, { actualizado: nowIso() }); persist(); return DB.config; },
   lookupIsbn: lookupIsbnLocal,
   searchExternal: searchExternalLocal
 };
@@ -1204,12 +1358,15 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { updateFileStatus(); $('#dlg-data').showModal(); };
-if (!FS_OK) { $('#btn-file-new').disabled = true; $('#btn-file-open').disabled = true; $('#panel-file p').innerHTML += ' <b>Este navegador no lo permite</b>: usa Exportar JSON como copia.'; }
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#dlg-data').showModal(); };
+$('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
+$('#btn-sync').onclick = () => syncNow();
+$('#btn-logout').onclick = () => endSession();
+$('#auth-form').addEventListener('submit', authSubmit);
+$('#auth-tabs').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) showAuth(b.dataset.mode); };
+$('#auth-forgot').onclick = () => forgotPassword();
+$('#auth-server').onclick = () => { if (serverCfg() && serverCfg().fixed) return authMsg('El servidor viene configurado en la app.'); showAuth('server'); };
 const guard = fn => async () => { try { await fn(); } catch (e) { if (e.name !== 'AbortError') toast('Error: ' + (e.message || e)); } };
-$('#btn-file-new').onclick = guard(fileNew);
-$('#btn-file-open').onclick = guard(async () => { if (DB.books.length && !confirm('Se cargarán los datos del archivo y sustituirán a los de este navegador. ¿Continuar?')) return; await fileOpen(); });
-$('#btn-file-reconnect').onclick = guard(fileReconnect);
 $('#btn-exp-json').onclick = exportJson;
 $('#btn-exp-csv').onclick = exportCsv;
 $('#btn-import').onclick = () => $('#in-import').click();
@@ -1217,7 +1374,6 @@ $('#btn-covers').onclick = () => { toast('Buscando portadas…'); queueCovers(tr
 $('#in-import').onchange = guard(async () => { const f = $('#in-import').files[0]; $('#in-import').value = ''; if (f) await importFile(f); });
 
 /* Libros añadidos a petición: últimos 5 títulos de valter hugo mãe en edición portuguesa (Porto Editora) */
-const SEED_KEY = 'miBiblioteca.seed.vhm.1';
 const SEED_VHM = [
   { isbn: '9789720034861', titulo: 'As doenças do Brasil', anio: '2021', paginas: '288', genero: 'Romance', formato: 'Papel',
     portada: 'https://img.portoeditora.pt/images/as-doencas-do-brasil-valter-hugo-mae/NHwyNTM3OTQ1N3wyNDE0MDQ4N3wxNzc4MjI3MjIzMDAwfHwx' },
@@ -1234,7 +1390,7 @@ const SEED_VHM = [
     portada: 'https://img.portoeditora.pt/images/o-seculo-dos-imbecis-valter-hugo-mae/NHwyMTg0MTc4NnwzMzY4NjA3N3wxNzk2ODM0NzkzMDAwfHwx' }
 ];
 function applySeed() {
-  if (localStorage.getItem(SEED_KEY)) return 0;
+  if (!USER || DB.seedVhm) return 0;
   const have = new Set(DB.books.map(b => (b.isbn || '').replace(/\D/g, '')));
   const t0 = Date.now(); let n = 0;
   SEED_VHM.forEach((x, i) => {
@@ -1243,20 +1399,21 @@ function applySeed() {
     const b = clean(Object.assign({ autor: 'Mãe, Valter Hugo', editorial: 'Porto Editora', idioma: 'pt', estado: 'Pendiente', etiquetas: 'valter hugo mãe' }, x, { id: uid(), creado: ts, actualizado: ts }), BOOK_FIELDS);
     b.signatura = makeSignatura(b); DB.books.push(b); n++;
   });
-  localStorage.setItem(SEED_KEY, '1');
-  if (n) persist();
+  DB.seedVhm = true; persist(); if (n) reloadUI();
   return n;
 }
 
 async function load() {
-  loadLocal();
-  await initFile();
-  const added = applySeed();
-  if (added) setTimeout(() => toast(`Añadidos ${added} libros de valter hugo mãe`), 800);
   reloadUI();
-  $('#loading').style.display = 'none';
-  setTimeout(() => queueCovers(), 600);
-  if (FILE.handle && !FILE.ok) toast('Pulsa 💾 Datos → Reconectar para seguir guardando en tu archivo');
+  if (initClient()) {
+    const { data } = await SB.auth.getSession().catch(() => ({ data: {} }));
+    if (RECOVERING) return showAuth('recover');
+    if (data && data.session) return startSession(data.session.user);
+    return showAuth('login');
+  }
+  const off = serverCfg() && offlineUser();
+  if (off) { USER = off; loadLocal(); hideAuth(); reloadUI(); $('#account-email').textContent = off.email || ''; setSync('offline'); return; }
+  showAuth(serverCfg() ? 'nolib' : 'server');
 }
 load();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

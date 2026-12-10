@@ -21,10 +21,13 @@ Catálogo personal de libros y lecturas, inspirado en Koha pero mucho más senci
 2. Pulsa **Compartir → Añadir a pantalla de inicio**.
 3. Ábrela desde el icono: funciona como una app y también sin conexión (salvo la búsqueda por ISBN y las portadas).
 
-## Dónde están los datos
+## Cuentas y sincronización
 
-Los datos se guardan **en cada dispositivo** (en el navegador o en la app de la pantalla de inicio), no en este repositorio.
+La app pide **abrir sesión** (o crear una cuenta) antes de mostrar los libros. Cada cuenta guarda su biblioteca en un servidor de [Supabase](https://supabase.com) y se sincroniza sola entre el iPhone, el iPad y el ordenador:
 
-- En **Chrome o Edge de ordenador** puedes vincular un archivo `mi-biblioteca.json` de tu carpeta de Drive/OneDrive (💾 Datos → Guardar en un archivo nuevo) y cada cambio se guarda solo.
-- Para pasar la biblioteca de un dispositivo a otro: **💾 Datos → Exportar JSON** en uno e **Importar…** en el otro.
-- Haz una copia de seguridad (Exportar JSON) de vez en cuando.
+- Los cambios se guardan al momento en el dispositivo y se envían al servidor unos segundos después. Si no hay conexión, se envían cuando vuelve.
+- Si editas en dos dispositivos a la vez, se combinan: gana la versión más reciente de cada libro, y los borrados se respetan.
+- Al **cerrar sesión**, los libros desaparecen de ese dispositivo hasta que vuelvas a entrar.
+- Seguridad: con las reglas de la tabla `bibliotecas` (Row Level Security) cada cuenta solo puede leer y escribir su propia biblioteca. La *publishable key* que va en la app es pública por diseño.
+
+También puedes exportar una copia (JSON o CSV) e importarla desde **👤 Cuenta**.
