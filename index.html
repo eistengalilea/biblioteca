@@ -248,7 +248,7 @@
 <div id="loading">Abriendo la biblioteca…</div>
 <div id="auth" hidden>
   <div class="auth-card">
-    <div class="logo"><img src="apple-touch-icon.png" alt=""><div><h2>Mi Biblioteca</h2></div></div>
+    <div class="logo"><img src="apple-touch-icon.png" alt=""><div><h2 id="auth-title">Mi Biblioteca</h2></div></div>
     <p class="sub" data-show="login signup">Abre sesión para ver tus libros. Se sincronizan entre tu iPhone, iPad y ordenador.</p>
     <p class="sub" data-show="recover">Elige una contraseña nueva.</p>
     <p class="sub" data-show="server">Primero, conecta la app con tu servidor de Supabase (solo hay que hacerlo una vez en cada dispositivo).</p>
@@ -271,7 +271,7 @@
 
 <header>
   <div class="bar">
-    <div class="brand"><span style="color:var(--gold);font-size:22px">❦</span><h1 style="font-size:22px">Mi Biblioteca</h1></div>
+    <div class="brand"><span style="color:var(--gold);font-size:22px">❦</span><h1 style="font-size:22px" id="app-title">Mi Biblioteca</h1></div>
     <nav>
       <button data-view="catalogo" class="on">Catálogo</button>
       <button data-view="prestamos">Préstamos</button>
@@ -444,6 +444,14 @@
         <div class="row">
           <button class="btn primary small" id="btn-sync">Sincronizar ahora</button>
           <button class="btn small" id="btn-logout">Cerrar sesión</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Título de la biblioteca</h3>
+        <p>Cambia «Mi Biblioteca» por el nombre que quieras. Se guarda en tu cuenta y aparece en todos tus dispositivos.</p>
+        <div class="row">
+          <input id="in-titulo-bib" maxlength="40" placeholder="Mi Biblioteca" autocomplete="off" style="flex:1;min-width:180px">
+          <button class="btn small primary" id="btn-titulo-bib">Guardar</button>
         </div>
       </div>
       <div class="panel">
@@ -1048,7 +1056,13 @@ function coverHtml(b) {
 
 /* ===== Carga ===== */
 
-function renderAll() { fillFilters(); renderCarousel(); renderCatalog(); renderLoans(); renderStats(); }
+const DEFAULT_TITLE = 'Mi Biblioteca';
+function applyTitle() {
+  const t = (S.config && S.config.tituloBib || '').trim() || DEFAULT_TITLE;
+  $('#app-title').textContent = t; $('#auth-title').textContent = t; document.title = t;
+  try { localStorage.setItem('miBiblioteca.titulo', t); } catch (e) {}
+}
+function renderAll() { applyTitle(); fillFilters(); renderCarousel(); renderCatalog(); renderLoans(); renderStats(); }
 
 /* ===== Filtros / datalists ===== */
 function uniq(field, split) {
@@ -1767,7 +1781,7 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#dlg-data').showModal(); };
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; $('#dlg-data').showModal(); };
 $('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
 $('#btn-sync').onclick = () => syncNow();
 $('#btn-logout').onclick = () => endSession();
@@ -1780,6 +1794,11 @@ $('#btn-exp-json').onclick = exportJson;
 $('#btn-exp-csv').onclick = exportCsv;
 $('#btn-import').onclick = () => $('#in-import').click();
 $('#btn-covers').onclick = () => { toast('Buscando portadas…'); queueCovers(true); };
+$('#btn-titulo-bib').onclick = async () => {
+  const t = $('#in-titulo-bib').value.trim().slice(0, 40);
+  S.config = await api('setConfig', { tituloBib: t }); applyTitle(); toast(t ? 'Título cambiado' : 'Título restablecido: ' + DEFAULT_TITLE);
+};
+$('#in-titulo-bib').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-titulo-bib').click(); } });
 $('#btn-gbkey').onclick = async () => { await api('setConfig', { gbKey: $('#in-gbkey').value.trim() }); toast($('#in-gbkey').value.trim() ? 'Clave guardada' : 'Clave eliminada'); };
 $('#in-import').onchange = guard(async () => { const f = $('#in-import').files[0]; $('#in-import').value = ''; if (f) await importFile(f); });
 
@@ -1813,6 +1832,7 @@ function applySeed() {
   return n;
 }
 
+(() => { try { const t = localStorage.getItem('miBiblioteca.titulo'); if (t) { $('#app-title').textContent = t; $('#auth-title').textContent = t; document.title = t; } } catch (e) {} })();
 async function load() {
   reloadUI();
   if (initClient()) {
