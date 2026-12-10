@@ -125,6 +125,10 @@
   #toast { position: fixed; inset: auto; top: calc(14px + env(safe-area-inset-top)); left: 50%; margin: 0; transform: translateX(-50%) translateY(-140%); opacity: 0; background: var(--ink); color: var(--cream); border: 1px solid var(--gold); padding: 10px 18px; border-radius: 14px; transition: transform .25s, opacity .25s; z-index: 1000; font-size: 14px; width: max-content; max-width: min(560px, 92vw); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.35); pointer-events: none; }
   #toast.on { transform: translateX(-50%) translateY(0); opacity: 1; }
   #toast.warn { background: #7a4b10; border-color: var(--gold); }
+  .ebook-box { grid-column: span 6; border: 1px dashed var(--gold); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(199,156,90,.06); }
+  .ebook-box .section-t { border-top: 0; padding-top: 0; } .ebook-box label { grid-column: auto; }
+  .ebook-box[hidden] { display: none !important; }
+  .ebook-file { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .ebook-file #ebook-current { flex: 1; min-width: 140px; font-size: 13px; word-break: break-all; }
   .dup-alert { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #fbefdc; border: 1px solid var(--gold); color: #5a3a0c; font-size: 13px; line-height: 1.4; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 40; font-family: var(--serif); font-size: 18px; color: var(--muted); }
   .muted { color: var(--muted); } .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -393,6 +397,18 @@
         <label class="s4">Etiquetas (separadas por comas)<input name="etiquetas" placeholder="clásicos, regalo, club de lectura"></label>
         <label class="s2">Procedencia<input name="procedencia" list="dl-proc" placeholder="Comprado, regalo…"></label>
         <label class="s6">URL de portada<input name="portada" placeholder="https://…"></label>
+        <div class="s6 ebook-box" id="ebook-box" hidden>
+          <div class="section-t" style="margin-top:0">📱 Ebook: archivo o enlace</div>
+          <label>Enlace de descarga<input name="enlace" inputmode="url" autocomplete="off" placeholder="https://… (tienda, Drive, Dropbox, biblioteca digital…)"></label>
+          <div class="ebook-file">
+            <input type="hidden" name="archivo"><input type="hidden" name="archivoNombre"><input type="hidden" name="archivoTam">
+            <span id="ebook-current" class="muted">Sin archivo</span>
+            <button type="button" class="btn small" id="btn-ebook-pick">📎 Subir archivo…</button>
+            <button type="button" class="btn small danger" id="btn-ebook-del" hidden>Quitar</button>
+            <input type="file" id="in-ebook" accept=".epub,.pdf,.mobi,.azw,.azw3,.fb2,.cbz,.cbr,.djvu,.txt,.rtf,.doc,.docx,.odt,application/epub+zip,application/pdf" hidden>
+          </div>
+          <p class="muted" style="font-size:12px;margin:4px 0 0">EPUB, PDF, MOBI, AZW3… hasta 50 MB. Se guarda en tu cuenta de forma privada: solo tú puedes descargarlo.</p>
+        </div>
 
         <div class="section-t">Mi lectura</div>
         <label class="s2">Estado
@@ -448,6 +464,7 @@
         <h3>Tu cuenta</h3>
         <p>Sesión iniciada como <b id="account-email"></b>.</p>
         <p id="sync-status"></p>
+        <p id="ebook-estado" class="muted" style="font-size:13px"></p>
         <div class="row">
           <button class="btn primary small" id="btn-sync">Sincronizar ahora</button>
           <button class="btn small" id="btn-logout">Cerrar sesión</button>
@@ -570,7 +587,7 @@ const SUPABASE_URL = 'https://wuaxobiabnjmcparonmn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lcv4zdBavdM7kA7ILLgA2g_O1yYB-Ns';
 const CFG_KEY = 'miBiblioteca.server';
 const OLD_LS_KEY = 'miBiblioteca.v1';
-const BOOK_FIELDS = ['id','isbn','titulo','autor','editorial','anio','idioma','paginas','ejemplares','genero','signatura','publico','etiquetas','formato','ubicacion','portada','color','color2','procedencia','estado','inicio','fin','valoracion','progreso','notas','creado','actualizado'];
+const BOOK_FIELDS = ['id','isbn','titulo','autor','editorial','anio','idioma','paginas','ejemplares','genero','signatura','publico','etiquetas','formato','ubicacion','portada','enlace','archivo','archivoNombre','archivoTam','color','color2','procedencia','estado','inicio','fin','valoracion','progreso','notas','creado','actualizado'];
 const LOAN_FIELDS = ['id','libroId','persona','fechaPrestamo','fechaPrevista','fechaDevolucion','notas','creado','actualizado'];
 const emptyDB = () => ({ books: [], loans: [], config: { metaAnual: '12' }, deleted: {}, version: 2 });
 let DB = emptyDB();
@@ -1395,6 +1412,8 @@ function openDetail(id) {
   if (b.estado === 'Pendiente' || b.estado === 'Deseado' || b.estado === 'Abandonado') acts.push(`<button class="btn green" data-act="start">▶ Empezar a leer</button>`);
   if (b.estado === 'Leyendo') acts.push(`<button class="btn green" data-act="finish">✔ Terminado</button>`);
   if (b.estado === 'Leído') acts.push(`<button class="btn" data-act="reread">↻ Releer</button>`);
+  if (b.archivo) acts.push(`<button class="btn primary" data-act="download" title="${esc(b.archivoNombre || '')}">⬇ Descargar ebook</button>`);
+  if (b.enlace) acts.push(`<button class="btn" data-act="link">🔗 Abrir enlace</button>`);
   acts.push(loan ? `<button class="btn" data-act="return">📥 Devuelto</button>` : `<button class="btn" data-act="lend">📤 Prestar</button>`);
   acts.push(`<button class="btn" data-act="edit">✎ Editar</button>`, `<button class="btn danger" data-act="delete">Eliminar</button>`);
   $('#detail-actions').innerHTML = acts.join('');
@@ -1418,6 +1437,8 @@ $('#detail-actions').addEventListener('click', async e => {
   if (act === 'reread') quickSave(b, { estado: 'Leyendo', inicio: today(), fin: '', progreso: '0' }, '¡A releer!');
   if (act === 'finish') quickSave(b, { estado: 'Leído', fin: today(), progreso: b.paginas || b.progreso }, 'Libro terminado. ¡Valóralo!');
   if (act === 'edit') { $('#dlg-detail').close(); openBookForm(b); }
+  if (act === 'link') window.open(b.enlace, '_blank', 'noopener');
+  if (act === 'download') downloadEbook(b);
   if (act === 'lend') { $('#dlg-detail').close(); openLoanForm(id); }
   if (act === 'return') {
     const l = activeLoan(id); const saved = await api('saveLoan', { id: l.id, fechaDevolucion: today() });
@@ -1425,11 +1446,62 @@ $('#detail-actions').addEventListener('click', async e => {
   }
   if (act === 'delete') {
     if (!confirm(`¿Eliminar "${b.titulo}" del catálogo?`)) return;
+    if (b.archivo) removeEbookFile(b.archivo);
     await api('deleteBook', id);
     S.books = S.books.filter(x => x.id !== id); S.loans = S.loans.filter(l => l.libroId !== id);
     $('#dlg-detail').close(); renderAll(); toast('Libro eliminado');
   }
 });
+
+/* ===== Ebooks: archivo en Supabase Storage (bucket privado «ebooks», carpeta = id del usuario) o enlace ===== */
+const EBOOK_BUCKET = 'ebooks', EBOOK_MAX = 50 * 1024 * 1024;
+let EBOOK_PENDING = null, EBOOK_REMOVE = '';
+const fmtSize = n => !n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const ebookStorage = () => (SB && USER && SB.storage) ? SB.storage.from(EBOOK_BUCKET) : null;
+function storageHelp(err) {
+  const m = String(err && (err.message || err.error || err) || '');
+  if (/bucket not found|not found/i.test(m)) return 'Falta preparar el almacenamiento de ebooks en tu Supabase (ver README: «Ebooks»).';
+  if (/row-level security|unauthorized|permission|policy|403/i.test(m)) return 'Tu Supabase no permite subir archivos todavía: faltan los permisos del almacenamiento (ver README: «Ebooks»).';
+  if (/exceeded|too large|payload|413/i.test(m)) return 'El archivo es demasiado grande (máximo 50 MB).';
+  return m || 'error desconocido';
+}
+function refreshEbookBox() {
+  const f = $('#book-form'), box = $('#ebook-box'); if (!box) return;
+  box.hidden = f.elements.formato.value !== 'Ebook';
+  const cur = $('#ebook-current'), del = $('#btn-ebook-del');
+  if (EBOOK_PENDING) { cur.textContent = '📄 ' + EBOOK_PENDING.name + ' · ' + fmtSize(EBOOK_PENDING.size) + ' (se subirá al guardar)'; del.hidden = false; }
+  else if (f.elements.archivo.value) { cur.textContent = '📄 ' + (f.elements.archivoNombre.value || 'archivo') + (f.elements.archivoTam.value ? ' · ' + fmtSize(+f.elements.archivoTam.value) : ''); del.hidden = false; }
+  else { cur.textContent = 'Sin archivo'; del.hidden = true; }
+}
+$('#book-form').elements.formato.addEventListener('change', refreshEbookBox);
+$('#btn-ebook-pick').onclick = () => { if (!ebookStorage()) return toast('Para subir archivos tienes que haber abierto sesión con conexión', true); $('#in-ebook').click(); };
+$('#in-ebook').onchange = e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  if (file.size > EBOOK_MAX) return toast('El archivo pesa ' + fmtSize(file.size) + ': el máximo es 50 MB', true);
+  EBOOK_PENDING = file; refreshEbookBox();
+};
+$('#btn-ebook-del').onclick = () => {
+  const f = $('#book-form');
+  if (EBOOK_PENDING) EBOOK_PENDING = null;
+  else if (f.elements.archivo.value) { EBOOK_REMOVE = f.elements.archivo.value; f.elements.archivo.value = ''; f.elements.archivoNombre.value = ''; f.elements.archivoTam.value = ''; }
+  refreshEbookBox();
+};
+async function uploadEbook(bookId, file) {
+  const st = ebookStorage(); if (!st) throw new Error('sin sesión');
+  const safe = file.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-120);
+  const path = `${USER.id}/${bookId}/${safe}`;
+  const { error } = await st.upload(path, file, { upsert: true, contentType: file.type || 'application/octet-stream', cacheControl: '3600' });
+  if (error) throw error;
+  return { archivo: path, archivoNombre: file.name, archivoTam: String(file.size) };
+}
+async function removeEbookFile(path) { try { const st = ebookStorage(); if (st && path) await st.remove([path]); } catch (e) {} }
+async function downloadEbook(b) {
+  const st = ebookStorage(); if (!st) return toast('Para descargar el archivo tienes que abrir sesión con conexión', true);
+  const w = window.open('', '_blank');   // se abre ya (iOS bloquea ventanas abiertas después de esperar)
+  const { data, error } = await st.createSignedUrl(b.archivo, 300, { download: b.archivoNombre || true });
+  if (error || !data) { if (w) w.close(); return toast('No se pudo descargar: ' + storageHelp(error), true); }
+  if (w) w.location.href = data.signedUrl; else location.href = data.signedUrl;
+}
 
 /* ===== Formulario de libro ===== */
 function openBookForm(b) {
@@ -1442,6 +1514,7 @@ function openBookForm(b) {
   [...f.elements].forEach(el => { if (el.name && data[el.name] !== undefined) el.value = data[el.name]; });
   if (!b) f.elements.id.value = '';
   sigAuto = !b || !b.signatura || b.signatura === makeSignatura(b);
+  EBOOK_PENDING = null; EBOOK_REMOVE = ''; refreshEbookBox();
   $('#dlg-book').showModal(); showIsbnInfo();
   setTimeout(() => (b ? f.elements.titulo : $('#in-isbn')).focus(), 50);
 }
@@ -1725,6 +1798,7 @@ $('#book-form').addEventListener('submit', async e => {
   e.preventDefault();
   const obj = formObj();
   if (obj.ejemplares && copies(obj) === 1) obj.ejemplares = '';
+  if (obj.enlace && !/^[a-z]+:\/\//i.test(obj.enlace)) obj.enlace = 'https://' + obj.enlace;
   const dup = obj.isbn && findByIsbn(obj.isbn, obj.id);
   if (dup && !obj.id) {
     const n = copies(dup), add = copies(obj);
@@ -1740,11 +1814,22 @@ $('#book-form').addEventListener('submit', async e => {
   if (obj.estado === 'Leyendo' && !obj.inicio) obj.inicio = today();
   const btn = $('#btn-save'); btn.disabled = true;
   try {
-    const saved = await api('saveBook', obj);
+    let saved = await api('saveBook', obj);
     const i = S.books.findIndex(b => b.id === saved.id);
     if (i === -1) S.books.push(saved); else S.books[i] = saved;
-    $('#dlg-book').close(); renderAll(); toast(i === -1 ? 'Libro añadido' : 'Cambios guardados');
-  } finally { btn.disabled = false; }
+    let msg = i === -1 ? 'Libro añadido' : 'Cambios guardados', warn = false;
+    if (EBOOK_REMOVE && EBOOK_REMOVE !== saved.archivo) { removeEbookFile(EBOOK_REMOVE); EBOOK_REMOVE = ''; }
+    if (EBOOK_PENDING) {
+      btn.textContent = 'Subiendo archivo…'; toast('Subiendo ' + EBOOK_PENDING.name + '…');
+      try {
+        const old = saved.archivo, info = await uploadEbook(saved.id, EBOOK_PENDING);
+        if (old && old !== info.archivo) removeEbookFile(old);
+        saved = await api('saveBook', Object.assign({ id: saved.id }, info));
+        S.books[S.books.findIndex(b => b.id === saved.id)] = saved; msg += ' · archivo subido'; EBOOK_PENDING = null;
+      } catch (err) { msg = 'Libro guardado, pero el archivo no se subió: ' + storageHelp(err); warn = true; }
+    }
+    $('#dlg-book').close(); renderAll(); toast(msg, warn);
+  } finally { btn.disabled = false; btn.textContent = 'Guardar'; }
 });
 
 /* ===== Préstamos ===== */
@@ -1865,7 +1950,7 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); refreshDupButton(); $('#dlg-data').showModal(); };
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); refreshDupButton(); checkEbookStorage(); $('#dlg-data').showModal(); };
 $('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
 $('#btn-sync').onclick = () => syncNow();
 $('#btn-logout').onclick = () => endSession();
@@ -1878,6 +1963,12 @@ $('#btn-exp-json').onclick = exportJson;
 $('#btn-exp-csv').onclick = exportCsv;
 $('#btn-import').onclick = () => $('#in-import').click();
 $('#btn-covers').onclick = () => { toast('Buscando portadas…'); queueCovers(true); };
+async function checkEbookStorage() {
+  const el = $('#ebook-estado'), st = ebookStorage(); if (!el) return;
+  if (!st) { el.textContent = ''; return; }
+  const { error } = await st.list(USER.id, { limit: 1 }).catch(e => ({ error: e }));
+  el.innerHTML = !error ? '🟢 Archivos de ebooks: listos (privados, máx. 50 MB por archivo).' : '⚪ Archivos de ebooks: ' + esc(storageHelp(error));
+}
 async function checkCatalogos() {
   const el = $('#catalogos-estado'); const cfg = serverCfg(); if (!cfg) return;
   el.textContent = 'Comprobando los catálogos portugueses y universitarios (Z39.50)…';

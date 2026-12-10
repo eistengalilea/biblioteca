@@ -23,6 +23,31 @@ Pulsa 📷 (en la cabecera o junto al campo ISBN) y apunta al código de barras 
 - **📸 Hacer foto del código**: abre la cámara del sistema (enfoca sola) y lee la foto. Es lo más fiable en iPhone.
 - Sólo acepta un EAN-13 que empiece por 978 o 979 con el dígito de control correcto.
 
+## Ebooks: archivo o enlace
+
+Cuando el formato es **Ebook**, el formulario muestra «Enlace de descarga» y «📎 Subir archivo» (EPUB, PDF, MOBI, AZW3…, hasta 50 MB). El archivo se guarda en **Supabase Storage**, en un bucket privado `ebooks`, dentro de una carpeta con tu id de usuario: solo tú puedes descargarlo (la ficha usa un enlace firmado de 5 minutos). La ficha muestra «⬇ Descargar ebook» y «🔗 Abrir enlace».
+
+### Prepararlo (una vez)
+
+En Supabase → **SQL Editor**, ejecuta:
+
+```sql
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('ebooks', 'ebooks', false, 52428800)
+on conflict (id) do nothing;
+
+create policy "ebooks: ver los míos" on storage.objects for select to authenticated
+  using (bucket_id = 'ebooks' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "ebooks: subir a mi carpeta" on storage.objects for insert to authenticated
+  with check (bucket_id = 'ebooks' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "ebooks: cambiar los míos" on storage.objects for update to authenticated
+  using (bucket_id = 'ebooks' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "ebooks: borrar los míos" on storage.objects for delete to authenticated
+  using (bucket_id = 'ebooks' and (storage.foldername(name))[1] = auth.uid()::text);
+```
+
+En 👤 Cuenta aparece «🟢 Archivos de ebooks: listos». El plan gratuito de Supabase incluye 1 GB de almacenamiento.
+
 ## Ejemplares
 
 Un libro (un ISBN) es un solo registro. Si guardas un ISBN que ya existe, la app avisa y, si aceptas, suma un ejemplar a ese registro en vez de duplicarlo: la ficha muestra «N ejemplares de este libro» y el lomo, la portada y la lista llevan la marca ×N. Los registros repetidos de antes se pueden unir en 👤 Cuenta → «Unir libros repetidos».
