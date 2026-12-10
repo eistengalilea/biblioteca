@@ -209,6 +209,21 @@
   main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   @media (pointer: coarse) { input, select, textarea { font-size: 16px; } .spine:hover { transform: none; } .spine.reading:hover { transform: translateY(-10px); } }
   dialog { max-height: 92dvh; }
+  /* Escáner ISBN */
+  #dlg-scan { width: min(520px, 96vw); background: var(--ink); color: var(--cream); }
+  #dlg-scan .dlg-h { background: var(--ink); border-color: rgba(242,238,231,.15); } #dlg-scan .dlg-h h2 { color: var(--gold); } #dlg-scan .x-close { color: var(--cream); }
+  .scan-view { position: relative; background: #000; aspect-ratio: 4/3; overflow: hidden; }
+  .scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .scan-frame { position: absolute; left: 10%; right: 10%; top: 32%; bottom: 32%; border: 2px solid var(--gold); border-radius: 10px; box-shadow: 0 0 0 999px rgba(28,31,36,.45); }
+  .scan-frame::after { content: ''; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: #e5484d; box-shadow: 0 0 8px #e5484d; animation: scanline 1.6s ease-in-out infinite alternate; }
+  @keyframes scanline { from { transform: translateY(-28px); } to { transform: translateY(28px); } }
+  .scan-view.ok .scan-frame { border-color: #46a758; }
+  .scan-status { padding: 10px 16px; font-size: 14px; min-height: 42px; }
+  .scan-actions { display: flex; gap: 8px; padding: 0 16px 16px; flex-wrap: wrap; }
+  .scan-actions input { flex: 1; min-width: 140px; }
+  .isbn-info { font-size: 12px; color: var(--muted, #9AA3AD); margin-top: 4px; min-height: 16px; line-height: 1.5; }
+  .isbn-info.bad { color: #c0392b; } .isbn-info b { font-weight: 700; color: var(--ink); }
+  .isbn-info .seg { font-family: ui-monospace, Menlo, monospace; padding: 1px 4px; border-radius: 4px; background: rgba(199,156,90,.18); }
   @media (max-width: 640px) {
     .c-slide { grid-template-columns: 96px 1fr; gap: 14px; padding: 36px 46px 32px; } .c-cover { width: 96px; } .c-info .c-desc { display: none; }
     .shelf { --row: 160px; padding-left: 8px; padding-right: 8px; } .spine { --h: 130px !important; } .facing { height: 125px; }
@@ -262,6 +277,7 @@
     </nav>
     <button class="btn" id="sync-pill" title="Sincronización">☁</button>
     <button class="btn" id="btn-data" title="Cuenta, sincronización y copias de seguridad">👤 Cuenta</button>
+    <button class="btn" id="btn-quickscan" title="Escanear ISBN con la cámara">📷</button>
     <button class="btn primary" id="btn-add">+ Añadir libro</button>
   </div>
 </header>
@@ -327,9 +343,11 @@
       <div class="form">
         <label class="s6">ISBN (rellena el resto automáticamente)
           <div class="isbn-row">
-            <input name="isbn" id="in-isbn" placeholder="978…" inputmode="numeric">
+            <input name="isbn" id="in-isbn" placeholder="978…" inputmode="numeric" autocomplete="off">
+            <button type="button" class="btn" id="btn-scan" title="Escanear el código de barras con la cámara">📷</button>
             <button type="button" class="btn green" id="btn-lookup">Buscar ISBN</button>
           </div>
+          <div class="isbn-info" id="isbn-info"></div>
         </label>
         <label class="s6">¿Sin ISBN? Busca por título o autor
           <div class="isbn-row">
@@ -395,6 +413,21 @@
 </dialog>
 
 <!-- Diálogo: datos -->
+<!-- Diálogo: escáner de ISBN -->
+<dialog id="dlg-scan">
+  <div class="dlg-h"><h2 style="font-size:18px">Escanear ISBN</h2><button type="button" class="x-close" id="scan-close">×</button></div>
+  <div class="scan-view" id="scan-view">
+    <video id="scan-video" playsinline muted autoplay></video>
+    <div class="scan-frame"></div>
+  </div>
+  <div class="scan-status" id="scan-status">Abriendo la cámara…</div>
+  <div class="scan-actions">
+    <button type="button" class="btn" id="scan-torch" hidden>🔦 Linterna</button>
+    <input id="scan-manual" inputmode="numeric" placeholder="…o escribe el ISBN" autocomplete="off">
+    <button type="button" class="btn green" id="scan-manual-ok">Usar</button>
+  </div>
+</dialog>
+
 <dialog id="dlg-data">
   <div class="dlg-h"><h2 style="font-size:18px">Cuenta y datos</h2><button class="x-close" data-close>×</button></div>
   <div class="dlg-b">
@@ -1189,7 +1222,7 @@ function openBookForm(b) {
   [...f.elements].forEach(el => { if (el.name && data[el.name] !== undefined) el.value = data[el.name]; });
   if (!b) f.elements.id.value = '';
   sigAuto = !b || !b.signatura || b.signatura === makeSignatura(b);
-  $('#dlg-book').showModal();
+  $('#dlg-book').showModal(); showIsbnInfo();
   setTimeout(() => (b ? f.elements.titulo : $('#in-isbn')).focus(), 50);
 }
 
@@ -1206,7 +1239,10 @@ $('#book-form').elements.signatura.addEventListener('input', () => { sigAuto = f
 $('#btn-sig').onclick = () => refreshSig(true);
 
 $('#btn-lookup').onclick = async () => {
-  const isbn = $('#in-isbn').value.trim(); if (!isbn) return toast('Escribe un ISBN');
+  let isbn = $('#in-isbn').value.trim(); if (!isbn) return toast('Escribe un ISBN');
+  const chk = isbnParse(isbn);
+  if (chk.ok) { isbn = chk.isbn13; $('#in-isbn').value = isbn; showIsbnInfo(); }
+  else if (!confirm((chk.msg || 'ISBN no válido') + '\n\n¿Buscar de todas formas?')) return;
   const dup = S.books.find(b => b.isbn && b.isbn.replace(/\D/g, '') === isbn.replace(/\D/g, '') && b.id !== $('#book-form').elements.id.value);
   if (dup) toast(`Ya tienes "${dup.titulo}" en el catálogo`);
   const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
@@ -1214,6 +1250,148 @@ $('#btn-lookup').onclick = async () => {
   finally { btn.disabled = false; btn.textContent = 'Buscar ISBN'; }
 };
 $('#in-isbn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-lookup').click(); } });
+
+/* ===== ISBN: estructura y validación =====
+   ISBN-13 (= código de barras EAN-13): 978/979 · grupo (país/idioma) · editorial · título · dígito de control.
+   Control ISBN-13: pesos 1,3,1,3… sobre los 12 primeros; control = (10 − suma mod 10) mod 10.
+   ISBN-10 (antes de 2007): grupo · editorial · título · control; pesos 10…2, control = (11 − suma mod 11) mod 11 (10 = X).
+   ISBN-10 → ISBN-13: "978" + 9 primeros dígitos + nuevo control EAN. */
+const ISBN_GROUPS = [
+  ['97910', 'Francia'], ['97911', 'Corea del Sur'], ['97912', 'Italia'], ['97913', 'España'], ['9798', 'EE. UU.'],
+  ['97884', 'España'], ['978972', 'Portugal'], ['978989', 'Portugal'], ['97885', 'Brasil'], ['97865', 'Brasil'],
+  ['978950', 'Argentina'], ['978987', 'Argentina'], ['978956', 'Chile'], ['978958', 'Colombia'], ['978612', 'Perú'],
+  ['978607', 'México'], ['978968', 'México'], ['978970', 'México'], ['978980', 'Venezuela'], ['978959', 'Cuba'],
+  ['978993', 'Uruguay'], ['978997', 'Bolivia'], ['978994', 'Ecuador'], ['97888', 'Italia'], ['97890', 'Países Bajos / Flandes'],
+  ['97891', 'Suecia'], ['97883', 'Polonia'], ['97880', 'Chequia / Eslovaquia'], ['97887', 'Dinamarca'], ['97882', 'Noruega'],
+  ['97886', 'antigua Yugoslavia'], ['97889', 'Corea del Sur'], ['97881', 'India'], ['9787', 'China'], ['9785', 'Rusia y antigua URSS'],
+  ['9784', 'Japón'], ['9783', 'área alemana'], ['9782', 'área francesa'], ['9781', 'área inglesa'], ['9780', 'área inglesa']
+];
+const isbnClean = v => String(v || '').toUpperCase().replace(/[^0-9X]/g, '');
+function ean13Check(d12) { let s = 0; for (let i = 0; i < 12; i++) s += +d12[i] * (i % 2 ? 3 : 1); return String((10 - s % 10) % 10); }
+function isbn10Check(d9) { let s = 0; for (let i = 0; i < 9; i++) s += +d9[i] * (10 - i); const c = (11 - s % 11) % 11; return c === 10 ? 'X' : String(c); }
+function isbn10to13(i10) { const b = '978' + i10.slice(0, 9); return b + ean13Check(b); }
+function isbnParse(v) {
+  const c = isbnClean(v);
+  if (!c) return { ok: false, empty: true };
+  if (c.length === 13) {
+    if (/X/.test(c)) return { ok: false, msg: 'Un ISBN-13 sólo lleva cifras.' };
+    if (!/^97[89]/.test(c)) return { ok: false, msg: 'No es un ISBN: el código de barras de un libro empieza por 978 o 979.' };
+    const want = ean13Check(c);
+    if (c[12] !== want) return { ok: false, msg: `Dígito de control incorrecto: debería ser ${want}. Revisa el número.` };
+    return { ok: true, isbn13: c, from: 13 };
+  }
+  if (c.length === 10) {
+    if (!/^\d{9}[\dX]$/.test(c)) return { ok: false, msg: 'La X sólo puede ir al final del ISBN-10.' };
+    const want = isbn10Check(c);
+    if (c[9] !== want) return { ok: false, msg: `Dígito de control del ISBN-10 incorrecto: debería ser ${want}.` };
+    return { ok: true, isbn13: isbn10to13(c), isbn10: c, from: 10 };
+  }
+  return { ok: false, msg: `Un ISBN tiene 13 cifras (o 10 en libros anteriores a 2007). Llevas ${c.length}.` };
+}
+function isbnGroup(i13) { const g = ISBN_GROUPS.find(([p]) => i13.startsWith(p)); return g ? { prefix: g[0], name: g[1] } : null; }
+function isbnExplain(v) {
+  const r = isbnParse(v); if (r.empty) return { html: '', ok: false };
+  if (!r.ok) return { html: '⚠ ' + esc(r.msg), ok: false };
+  const i = r.isbn13, g = isbnGroup(i);
+  const glen = g ? g.prefix.length - 3 : 1;
+  const parts = [['prefijo', i.slice(0, 3)], [g ? g.name : 'grupo', i.slice(3, 3 + glen)], ['editorial y título', i.slice(3 + glen, 12)], ['control', i[12]]];
+  const html = '✓ ' + parts.map(([n, d]) => `<span class="seg" title="${esc(n)}">${d}</span>`).join(' ') +
+    ` <span>(${parts.map(([n]) => esc(n)).join(' · ')})</span>` + (r.from === 10 ? `<br><b>ISBN-10 ${r.isbn10} convertido a ISBN-13</b>` : '');
+  return { html, ok: true, isbn13: i };
+}
+function showIsbnInfo() { const box = $('#isbn-info'), e = isbnExplain($('#in-isbn').value); box.innerHTML = e.html; box.classList.toggle('bad', !!e.html && !e.ok); }
+$('#in-isbn').addEventListener('input', showIsbnInfo);
+$('#in-isbn').addEventListener('blur', () => { const r = isbnParse($('#in-isbn').value); if (r.ok && r.from === 10) { $('#in-isbn').value = r.isbn13; showIsbnInfo(); } });
+
+/* ===== Escáner de códigos de barras con la cámara =====
+   Usa BarcodeDetector nativo (Chrome Android, Edge, Safari macOS) y, donde no existe (iPhone/iPad, Firefox),
+   carga un sustituto (zxing-wasm) desde jsDelivr. Sólo acepta EAN-13 con prefijo 978/979 y control válido,
+   leído dos veces seguidas para evitar errores. */
+const SCAN = { stream: null, timer: null, detector: null, last: '', hits: 0, busy: false, onResult: null };
+async function getDetector() {
+  if (SCAN.detector) return SCAN.detector;
+  let D = window.BarcodeDetector;
+  try { if (D && !(await D.getSupportedFormats()).includes('ean_13')) D = null; } catch (e) { D = null; }
+  if (!D) {
+    const m = await import('https://cdn.jsdelivr.net/npm/barcode-detector@2/pure/+esm');
+    D = m.BarcodeDetector;
+  }
+  SCAN.detector = new D({ formats: ['ean_13', 'ean_8', 'upc_a'] });
+  return SCAN.detector;
+}
+function scanStatus(t) { $('#scan-status').textContent = t; }
+function stopScan() {
+  clearInterval(SCAN.timer); SCAN.timer = null;
+  if (SCAN.stream) SCAN.stream.getTracks().forEach(t => t.stop());
+  SCAN.stream = null; const v = $('#scan-video'); v.srcObject = null;
+}
+function beep() {
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain();
+    o.frequency.value = 1400; g.gain.value = .08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + .12); setTimeout(() => a.close(), 300); } catch (e) {}
+}
+function finishScan(isbn13) {
+  $('#scan-view').classList.add('ok'); beep(); if (navigator.vibrate) navigator.vibrate(80);
+  scanStatus('✓ ISBN ' + isbn13);
+  stopScan();
+  setTimeout(() => { $('#dlg-scan').close(); const cb = SCAN.onResult; SCAN.onResult = null; cb && cb(isbn13); }, 350);
+}
+async function openScanner(onResult) {
+  SCAN.onResult = onResult; SCAN.last = ''; SCAN.hits = 0;
+  $('#scan-view').classList.remove('ok'); $('#scan-manual').value = ''; $('#scan-torch').hidden = true;
+  $('#dlg-scan').showModal();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    scanStatus(location.protocol === 'https:' || location.hostname === 'localhost' ? 'Este navegador no permite usar la cámara. Escribe el ISBN abajo.' : 'La cámara sólo funciona con https. Abre la app desde su dirección web.');
+    return;
+  }
+  scanStatus('Abriendo la cámara…');
+  try {
+    SCAN.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  } catch (e) {
+    const n = e && e.name;
+    scanStatus(n === 'NotAllowedError' ? 'No hay permiso para usar la cámara. Actívalo en Ajustes › Safari › Cámara (o en el candado de la barra de direcciones) y vuelve a intentarlo.'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No se encontró ninguna cámara en este dispositivo.' : 'No se pudo abrir la cámara (' + (n || e) + ').');
+    return;
+  }
+  if (!$('#dlg-scan').open) return stopScan();
+  const v = $('#scan-video'); v.srcObject = SCAN.stream; try { await v.play(); } catch (e) {}
+  const track = SCAN.stream.getVideoTracks()[0];
+  try { const caps = track.getCapabilities ? track.getCapabilities() : {};
+    if (caps.torch) { const b = $('#scan-torch'); b.hidden = false; let on = false; b.onclick = () => { on = !on; track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; }
+    if (caps.focusMode && caps.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  } catch (e) {}
+  scanStatus('Preparando el lector…');
+  let det;
+  try { det = await getDetector(); }
+  catch (e) { scanStatus('No se pudo cargar el lector de códigos (¿sin conexión?). Escribe el ISBN abajo.'); return; }
+  if (!SCAN.stream) return;
+  scanStatus('Apunta al código de barras de la contracubierta (el que empieza por 978 o 979).');
+  SCAN.timer = setInterval(async () => {
+    if (SCAN.busy || !SCAN.stream || v.readyState < 2) return;
+    SCAN.busy = true;
+    try {
+      const codes = await det.detect(v);
+      for (const c of codes) {
+        const raw = String(c.rawValue || '').replace(/\D/g, '');
+        const r = isbnParse(raw);
+        if (!r.ok || raw.length !== 13) { if (raw) scanStatus(`Leído ${raw}: no es un ISBN (debe empezar por 978/979). Si hay dos códigos, apunta al de la izquierda.`); continue; }
+        if (raw === SCAN.last) SCAN.hits++; else { SCAN.last = raw; SCAN.hits = 1; }
+        if (SCAN.hits >= 2) return finishScan(r.isbn13);
+      }
+    } catch (e) { /* fotograma no válido */ }
+    finally { SCAN.busy = false; }
+  }, 180);
+}
+$('#scan-close').onclick = () => { stopScan(); $('#dlg-scan').close(); };
+$('#dlg-scan').addEventListener('close', stopScan);
+$('#scan-manual-ok').onclick = () => {
+  const r = isbnParse($('#scan-manual').value);
+  if (!r.ok) return scanStatus('⚠ ' + (r.msg || 'Escribe un ISBN'));
+  finishScan(r.isbn13);
+};
+$('#scan-manual').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#scan-manual-ok').click(); } });
+function fillScanned(isbn13) { $('#in-isbn').value = isbn13; showIsbnInfo(); $('#btn-lookup').click(); }
+$('#btn-scan').onclick = () => openScanner(fillScanned);
+$('#btn-quickscan').onclick = () => { openBookForm(); openScanner(fillScanned); };
 
 $('#btn-ext').onclick = async () => {
   const q = $('#in-ext').value.trim(); if (!q) return;

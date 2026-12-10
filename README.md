@@ -15,6 +15,20 @@ Catálogo personal de libros y lecturas, inspirado en Koha pero mucho más senci
 - Tejuelos para imprimir.
 - Exportar e importar (JSON, CSV y exportación de Goodreads).
 
+## Escanear el ISBN con la cámara
+
+Pulsa 📷 (en la cabecera o junto al campo ISBN) y apunta al código de barras de la contracubierta. Al leerlo, la app rellena el ISBN y busca los datos y la portada.
+
+- Usa `BarcodeDetector` del navegador donde existe; en iPhone/iPad (Safari) carga un lector alternativo (zxing-wasm) desde jsDelivr. Necesita https y permiso de cámara.
+- Sólo acepta un EAN-13 que empiece por 978 o 979 con el dígito de control correcto, leído dos veces seguidas.
+
+### Estructura del ISBN
+
+ISBN-13 = código EAN-13 del libro: `978 | 84 | 376049 | 4 | 7` → prefijo EAN (978/979) · grupo de registro (país o idioma: 84 España, 972/989 Portugal, 85/65 Brasil, 0/1 inglés…) · editorial · título · dígito de control.
+
+- Control ISBN-13: multiplica las 12 primeras cifras por 1, 3, 1, 3…; control = (10 − suma mod 10) mod 10.
+- ISBN-10 (libros anteriores a 2007): control con pesos 10…2, módulo 11 (10 se escribe X). Se convierte a ISBN-13 con "978" + 9 primeras cifras + nuevo control.
+
 ## iPhone y iPad
 
 1. Abre la dirección de arriba en **Safari**.
