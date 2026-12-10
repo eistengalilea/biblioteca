@@ -19,8 +19,13 @@ Catálogo personal de libros y lecturas, inspirado en Koha pero mucho más senci
 
 Pulsa 📷 (en la cabecera o junto al campo ISBN) y apunta al código de barras de la contracubierta. Al leerlo, la app rellena el ISBN y busca los datos y la portada.
 
-- Usa `BarcodeDetector` del navegador donde existe; en iPhone/iPad (Safari) carga un lector alternativo (zxing-wasm) desde jsDelivr. Necesita https y permiso de cámara.
-- Sólo acepta un EAN-13 que empiece por 978 o 979 con el dígito de control correcto, leído dos veces seguidas.
+- Lector: ZXing (zxing-wasm, desde jsDelivr) en todos los dispositivos, más `BarcodeDetector` nativo donde exista. Analiza la franja de la guía, la misma franja con realce de nitidez y la imagen entera. Vídeo a 1080p, enfoque continuo, zoom y linterna si el dispositivo los ofrece. Necesita https y permiso de cámara.
+- **📸 Hacer foto del código**: abre la cámara del sistema (enfoca sola) y lee la foto. Es lo más fiable en iPhone.
+- Sólo acepta un EAN-13 que empiece por 978 o 979 con el dígito de control correcto.
+
+## Fuentes de la búsqueda por ISBN
+
+Google Books, Open Library (dos índices), Biblioteca Nacional de España (SRU), BnF (SRU), Deutsche Nationalbibliothek (SRU) y Crossref, en paralelo. Cada dato se toma de la primera fuente que lo tenga. Google Books sin clave comparte un cupo diario; en 👤 Cuenta se puede poner una clave propia (opcional).
 
 ### Estructura del ISBN
 

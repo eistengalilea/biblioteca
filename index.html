@@ -220,7 +220,9 @@
   .scan-view.ok .scan-frame { border-color: #46a758; }
   .scan-status { padding: 10px 16px; font-size: 14px; min-height: 42px; }
   .scan-actions { display: flex; gap: 8px; padding: 0 16px 16px; flex-wrap: wrap; }
-  .scan-actions input { flex: 1; min-width: 140px; }
+  .scan-actions input:not([type]), .scan-actions #scan-manual { flex: 1; min-width: 140px; }
+  .scan-zoom { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; font-size: 13px; color: var(--cream); } .scan-zoom[hidden] { display: none; } .scan-zoom input { flex: 1; accent-color: var(--gold); }
+  #dlg-scan #scan-file { display: none; }
   .isbn-info { font-size: 12px; color: var(--muted, #9AA3AD); margin-top: 4px; min-height: 16px; line-height: 1.5; }
   .isbn-info.bad { color: #c0392b; } .isbn-info b { font-weight: 700; color: var(--ink); }
   .isbn-info .seg { font-family: ui-monospace, Menlo, monospace; padding: 1px 4px; border-radius: 4px; background: rgba(199,156,90,.18); }
@@ -422,7 +424,10 @@
   </div>
   <div class="scan-status" id="scan-status">Abriendo la cámara…</div>
   <div class="scan-actions">
+    <button type="button" class="btn primary" id="scan-photo">📸 Hacer foto del código</button>
     <button type="button" class="btn" id="scan-torch" hidden>🔦 Linterna</button>
+    <label id="scan-zoom" class="scan-zoom" hidden>Zoom <input type="range" id="scan-zoom-r"></label>
+    <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
     <input id="scan-manual" inputmode="numeric" placeholder="…o escribe el ISBN" autocomplete="off">
     <button type="button" class="btn green" id="scan-manual-ok">Usar</button>
   </div>
@@ -450,6 +455,14 @@
           <button class="btn small" id="btn-import">Importar…</button>
           <button class="btn small" id="btn-covers" title="Busca por ISBN las portadas que falten y saca su color">Buscar portadas y colores</button>
           <input type="file" id="in-import" accept=".json,.csv,text/csv,application/json" hidden>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Búsqueda por ISBN</h3>
+        <p>La app busca en Google Books, Open Library, la Biblioteca Nacional de España, la BnF (Francia), la DNB (Alemania) y Crossref. Google Books sin clave comparte un cupo diario que a veces se agota; si quieres, pega aquí tu propia clave gratuita de la API de Google Books (opcional).</p>
+        <div class="row">
+          <input id="in-gbkey" placeholder="Clave de Google Books (opcional)" autocomplete="off" style="flex:1;min-width:200px">
+          <button class="btn small" id="btn-gbkey">Guardar</button>
         </div>
       </div>
     </div>
@@ -794,36 +807,97 @@ async function importFile(file) {
   persist(); reloadUI(); toast(`Importados ${n} libros${skip ? `, ${skip} ya estaban` : ''}`); queueCovers();
 }
 
-/* --- Búsqueda externa desde el navegador --- */
-async function fetchJson(url) { try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+/* --- Búsqueda externa desde el navegador ---
+   Consulta en paralelo varias fuentes abiertas (todas permiten llamadas desde el navegador):
+   Google Books · Open Library (2 índices) · Biblioteca Nacional de España · Bibliothèque nationale de France ·
+   Deutsche Nationalbibliothek · Crossref. Cada campo se toma de la primera fuente que lo tenga. */
+async function fetchJson(url, ms) { try { const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(ms || 9000) : undefined }); return r.ok ? await r.json() : (r.status === 429 ? { __429: true } : null); } catch (e) { return null; } }
+async function fetchXml(url, ms) { try { const r = await fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(ms || 9000) : undefined }); if (!r.ok) return null; return new DOMParser().parseFromString(await r.text(), 'text/xml'); } catch (e) { return null; } }
+const LANG3 = { spa: 'es', por: 'pt', eng: 'en', fre: 'fr', fra: 'fr', ger: 'de', deu: 'de', ita: 'it', glg: 'gl', cat: 'ca', baq: 'eu', eus: 'eu', dut: 'nl', nld: 'nl', lat: 'la', rus: 'ru', jpn: 'ja', chi: 'zh', zho: 'zh' };
+const lang2 = l => { l = String(l || '').toLowerCase().trim(); return LANG3[l] || (l.length === 2 ? l : ''); };
+const cleanTitle = t => String(t || '').replace(/\s*\[[^\]]*\]\s*/g, ' ').replace(/\s+\/\s.*$/, '').replace(/\s+:\s*/g, ': ').replace(/[\s.:;,/]+$/, '').replace(/\s+/g, ' ').trim();
+const cleanAuthor = a => String(a || '').replace(/\[[^\]]*\]/g, '').replace(/\([^)]*\)/g, '').replace(/\.\s*(Auteur|Autor|Traducteur|Illustrateur|Éditeur).*$/i, '').replace(/,?\s*\d{3,4}\s*-\s*(\d{3,4})?\s*$/, '').replace(/[\s,.;]+$/, '').trim();
+const cleanPub = p => String(p || '').replace(/^[^:]*:\s*/, '').replace(/\([^)]*\)/g, '').replace(/[\[\]]/g, '').replace(/[\s,.;:]+$/, '').trim();
+const yearOf = s => { const m = String(s || '').match(/\d{4}/); return m ? m[0] : ''; };
+const pagesOf = s => { const m = [...String(s || '').matchAll(/(\d+)\s*(p\b|p\.|pág|pag|pages|Seiten|S\.)/gi)]; return m.length ? m[m.length - 1][1] : ''; };
+function marcRecords(doc) {
+  if (!doc) return [];
+  return [...doc.getElementsByTagNameNS('*', 'record')].filter(r => r.getElementsByTagNameNS('*', 'datafield').length).map(rec => {
+    const f = tag => [...rec.getElementsByTagNameNS('*', 'datafield')].filter(d => d.getAttribute('tag') === tag);
+    const sf = (d, c) => [...d.getElementsByTagNameNS('*', 'subfield')].filter(s => c.includes(s.getAttribute('code'))).map(s => s.textContent.trim());
+    const cf = tag => { const c = [...rec.getElementsByTagNameNS('*', 'controlfield')].find(x => x.getAttribute('tag') === tag); return c ? c.textContent : ''; };
+    const t245 = f('245')[0], pub = f('264')[0] || f('260')[0];
+    return {
+      titulo: t245 ? cleanTitle(sf(t245, 'ab').join(' : ')) : '',
+      autor: [...f('100'), ...f('700')].map(d => cleanAuthor(sf(d, 'a')[0])).filter(Boolean).slice(0, 3).join('; '),
+      editorial: pub ? cleanPub(sf(pub, 'b')[0]) : '',
+      anio: yearOf(pub ? sf(pub, 'c')[0] : '') || yearOf(cf('008').slice(7, 11)),
+      paginas: f('300')[0] ? pagesOf(sf(f('300')[0], 'a')[0]) : '',
+      idioma: lang2(cf('008').slice(35, 38)) || (f('041')[0] ? lang2(sf(f('041')[0], 'a')[0]) : ''),
+      genero: f('650').map(d => sf(d, 'a')[0]).filter(Boolean).slice(0, 3).join(', ')
+    };
+  });
+}
+function dcRecords(doc) {
+  if (!doc) return [];
+  const recs = [...doc.getElementsByTagNameNS('*', 'dc')];
+  return recs.map(dc => {
+    const g = n => [...dc.getElementsByTagNameNS('http://purl.org/dc/elements/1.1/', n)].map(e => e.textContent.trim());
+    return {
+      titulo: cleanTitle(g('title')[0]), autor: [...g('creator'), ...g('contributor')].map(cleanAuthor).filter(Boolean).slice(0, 3).join('; '),
+      editorial: cleanPub(g('publisher').slice(-1)[0]), anio: yearOf(g('date').join(' ')), idioma: lang2(g('language')[0]), paginas: pagesOf(g('format').join(' '))
+    };
+  });
+}
+const ISBN_SOURCES = {
+  google: async (i13, i10) => {
+    const key = (DB.config && DB.config.gbKey) ? '&key=' + encodeURIComponent(DB.config.gbKey) : '';
+    let gb = await fetchJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + i13 + key);
+    if (gb && !gb.__429 && !gb.totalItems && i10) gb = await fetchJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + i10 + key);
+    if (gb && gb.__429) return { __429: true };
+    const v = gb && gb.items && gb.items[0] && gb.items[0].volumeInfo; if (!v) return null;
+    const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail);
+    return { titulo: v.subtitle ? v.title + ': ' + v.subtitle : v.title, autor: (v.authors || []).join('; '), editorial: v.publisher, anio: yearOf(v.publishedDate),
+      paginas: v.pageCount, genero: (v.categories || []).join(', '), idioma: v.language, portada: img && img.replace('http://', 'https://') };
+  },
+  openlibrary: async (i13, i10) => {
+    const keys = ['ISBN:' + i13].concat(i10 ? ['ISBN:' + i10] : []);
+    const ol = await fetchJson('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=' + keys.join(','));
+    const d = ol && (ol[keys[0]] || ol[keys[1]]); if (!d) return null;
+    return { titulo: d.subtitle ? d.title + ': ' + d.subtitle : d.title, autor: (d.authors || []).map(a => a.name).join('; '), editorial: (d.publishers || []).map(p => p.name).join(', '),
+      anio: yearOf(d.publish_date), paginas: d.number_of_pages, genero: (d.subjects || []).slice(0, 3).map(s => s.name).join(', '), portada: d.cover && (d.cover.large || d.cover.medium) };
+  },
+  bne: async i13 => marcRecords(await fetchXml('https://catalogo.bne.es/view/sru/34BNE_INST?version=1.2&operation=searchRetrieve&recordSchema=marcxml&maximumRecords=1&query=alma.isbn=' + i13))[0] || null,
+  bnf: async i13 => dcRecords(await fetchXml('https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&maximumRecords=1&query=' + encodeURIComponent('bib.isbn all "' + i13 + '"')))[0] || null,
+  dnb: async i13 => marcRecords(await fetchXml('https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&recordSchema=MARC21-xml&maximumRecords=1&query=num%3D' + i13))[0] || null,
+  olsearch: async (i13, i10) => {
+    const s = await fetchJson('https://openlibrary.org/search.json?limit=1&fields=title,subtitle,author_name,publisher,first_publish_year,number_of_pages_median,cover_i,language&isbn=' + i13);
+    const d = s && s.docs && s.docs[0]; if (!d) return null;
+    return { titulo: d.subtitle ? d.title + ': ' + d.subtitle : d.title, autor: (d.author_name || []).join('; '), editorial: (d.publisher || [])[0], anio: d.first_publish_year,
+      paginas: d.number_of_pages_median, idioma: lang2((d.language || [])[0]), portada: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-L.jpg' : '' };
+  },
+  crossref: async i13 => {
+    const c = await fetchJson('https://api.crossref.org/works?rows=1&filter=isbn:' + i13);
+    const w = c && c.message && c.message.items && c.message.items[0]; if (!w) return null;
+    const dp = (w.issued && w.issued['date-parts'] && w.issued['date-parts'][0]) || [];
+    return { titulo: [].concat(w.title || [])[0], autor: (w.author || []).map(a => [a.family, a.given].filter(Boolean).join(', ')).join('; '), editorial: w.publisher, anio: dp[0], idioma: w.language };
+  }
+};
+const ISBN_SOURCE_NAMES = { google: 'Google Books', openlibrary: 'Open Library', bne: 'Biblioteca Nacional de España', bnf: 'BnF', dnb: 'Deutsche Nationalbibliothek', olsearch: 'Open Library', crossref: 'Crossref' };
 async function lookupIsbnLocal(isbnRaw) {
-  const isbn = String(isbnRaw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
-  if (!isbn) throw new Error('ISBN vacío');
-  const out = { isbn }; const fill = (k, v) => { if (v && !out[k]) out[k] = String(v); };
-  const [ol, gb] = await Promise.all([
-    fetchJson('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' + isbn),
-    fetchJson('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn)
-  ]);
-  const d = ol && ol['ISBN:' + isbn];
-  if (d) {
-    fill('titulo', d.subtitle ? d.title + ': ' + d.subtitle : d.title);
-    fill('autor', (d.authors || []).map(a => a.name).join('; '));
-    fill('editorial', (d.publishers || []).map(p => p.name).join(', '));
-    const y = String(d.publish_date || '').match(/\d{4}/); fill('anio', y && y[0]);
-    fill('paginas', d.number_of_pages);
-    fill('genero', (d.subjects || []).slice(0, 3).map(s => s.name).join(', '));
-    fill('portada', d.cover && (d.cover.large || d.cover.medium));
-  }
-  const v = gb && gb.items && gb.items[0] && gb.items[0].volumeInfo;
-  if (v) {
-    fill('titulo', v.subtitle ? v.title + ': ' + v.subtitle : v.title);
-    fill('autor', (v.authors || []).join('; ')); fill('editorial', v.publisher);
-    fill('anio', String(v.publishedDate || '').slice(0, 4)); fill('paginas', v.pageCount);
-    fill('genero', (v.categories || []).join(', ')); fill('idioma', v.language);
-    const img = v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail); fill('portada', img && img.replace('http://', 'https://'));
-  }
-  if (!d && !v) throw new Error('No se encontró el ISBN ' + isbn + ' (¿hay conexión a internet?)');
-  if (!out.portada) out.portada = 'https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false';
+  const p = isbnParse(isbnRaw);
+  const i13 = p.ok ? p.isbn13 : String(isbnRaw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  if (!i13) throw new Error('ISBN vacío');
+  const i10 = p.ok && i13.startsWith('978') ? i13.slice(3, 12) + isbn10Check(i13.slice(3, 12)) : '';
+  const order = Object.keys(ISBN_SOURCES);
+  const results = await Promise.all(order.map(k => ISBN_SOURCES[k](i13, i10).catch(() => null)));
+  const out = { isbn: i13 }, used = new Set();
+  const fill = (k, v, src) => { if (v === undefined || v === null || v === '') return; v = String(v).trim(); if (v && !out[k]) { out[k] = v; used.add(ISBN_SOURCE_NAMES[src]); } };
+  results.forEach((r, n) => { if (r && !r.__429) ['titulo', 'autor', 'editorial', 'anio', 'paginas', 'genero', 'idioma', 'portada'].forEach(k => fill(k, r[k], order[n])); });
+  const gb429 = results[0] && results[0].__429;
+  if (!out.titulo) throw new Error('No se encontró el ISBN ' + i13 + ' en Google Books, Open Library, BNE, BnF ni DNB.' + (gb429 && !(DB.config && DB.config.gbKey) ? ' Google Books ha agotado su cupo gratuito de hoy: puedes poner tu propia clave en 👤 Cuenta.' : ''));
+  if (!out.portada) out.portada = 'https://covers.openlibrary.org/b/isbn/' + i13 + '-L.jpg?default=false';
+  out._fuentes = [...used].join(', ');
   return out;
 }
 async function searchExternalLocal(q) {
@@ -1246,7 +1320,7 @@ $('#btn-lookup').onclick = async () => {
   const dup = S.books.find(b => b.isbn && b.isbn.replace(/\D/g, '') === isbn.replace(/\D/g, '') && b.id !== $('#book-form').elements.id.value);
   if (dup) toast(`Ya tienes "${dup.titulo}" en el catálogo`);
   const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
-  try { const m = await api('lookupIsbn', isbn); applyMeta(m, false); if (!dup) toast('Datos encontrados'); }
+  try { const m = await api('lookupIsbn', isbn); applyMeta(m, false); if (!dup) toast('Datos encontrados' + (m._fuentes ? ' en ' + m._fuentes : '')); }
   finally { btn.disabled = false; btn.textContent = 'Buscar ISBN'; }
 };
 $('#in-isbn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-lookup').click(); } });
@@ -1304,20 +1378,53 @@ $('#in-isbn').addEventListener('input', showIsbnInfo);
 $('#in-isbn').addEventListener('blur', () => { const r = isbnParse($('#in-isbn').value); if (r.ok && r.from === 10) { $('#in-isbn').value = r.isbn13; showIsbnInfo(); } });
 
 /* ===== Escáner de códigos de barras con la cámara =====
-   Usa BarcodeDetector nativo (Chrome Android, Edge, Safari macOS) y, donde no existe (iPhone/iPad, Firefox),
-   carga un sustituto (zxing-wasm) desde jsDelivr. Sólo acepta EAN-13 con prefijo 978/979 y control válido,
-   leído dos veces seguidas para evitar errores. */
-const SCAN = { stream: null, timer: null, detector: null, last: '', hits: 0, busy: false, onResult: null };
-async function getDetector() {
-  if (SCAN.detector) return SCAN.detector;
-  let D = window.BarcodeDetector;
-  try { if (D && !(await D.getSupportedFormats()).includes('ean_13')) D = null; } catch (e) { D = null; }
-  if (!D) {
-    const m = await import('https://cdn.jsdelivr.net/npm/barcode-detector@2/pure/+esm');
-    D = m.BarcodeDetector;
+   Motor: ZXing (zxing-wasm, cargado desde jsDelivr) en todos los dispositivos y, si el navegador lo tiene,
+   también BarcodeDetector nativo. Cada fotograma se analiza de tres formas alternas: la franja central
+   (donde está la guía), esa franja con realce de nitidez (para imágenes algo desenfocadas) y la imagen entera.
+   Alternativa muy fiable en iPhone: hacer una foto del código con la cámara del sistema (enfoca sola). */
+const ZXING_URL = 'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/reader/+esm';
+const SCAN = { stream: null, timer: null, zx: null, native: null, busy: false, onResult: null, n: 0, cv: null, zoom: null };
+async function scanEngines() {
+  if (!SCAN.zx) SCAN.zx = await import(ZXING_URL);
+  if (SCAN.native === null) {
+    SCAN.native = false;
+    try { if (window.BarcodeDetector && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')) SCAN.native = new BarcodeDetector({ formats: ['ean_13'] }); } catch (e) {}
   }
-  SCAN.detector = new D({ formats: ['ean_13', 'ean_8', 'upc_a'] });
-  return SCAN.detector;
+}
+const ZX_OPTS = { formats: ['EAN-13'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 3 };
+/* Recorta una franja (fracciones de la imagen), la pasa a gris, opcionalmente realza bordes horizontales y estira el contraste */
+function scanPrep(src, sw0, sh0, box, sharp, maxW) {
+  const sx = sw0 * box[0], sy = sh0 * box[1], sw = sw0 * box[2], sh = sh0 * box[3];
+  const k = Math.min(1, (maxW || 1600) / sw), W = Math.max(1, Math.round(sw * k)), H = Math.max(1, Math.round(sh * k));
+  const c = SCAN.cv || (SCAN.cv = document.createElement('canvas')); c.width = W; c.height = H;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H); if (!sharp) return d;
+  const a = d.data, g = new Float32Array(W * H);
+  for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = a[i] * .299 + a[i + 1] * .587 + a[i + 2] * .114;
+  const v = new Float32Array(W * H);
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) { let s = 0, n = 0; for (let t = -2; t <= 2; t++) { const yy = y + t; if (yy >= 0 && yy < H) { s += g[yy * W + xx]; n++; } } v[y * W + xx] = s / n; }
+  let mn = 1e9, mx = -1e9; const o = g;
+  for (let y = 0; y < H; y++) for (let xx = 0; xx < W; xx++) {
+    const i = y * W + xx, l2 = v[i - (xx > 1 ? 2 : 0)], r2 = v[i + (xx < W - 2 ? 2 : 0)], l1 = v[i - (xx > 0 ? 1 : 0)], r1 = v[i + (xx < W - 1 ? 1 : 0)];
+    const q = v[i] + 2 * (v[i] - (l2 + l1 + v[i] + r1 + r2) / 5); o[i] = q; if (q < mn) mn = q; if (q > mx) mx = q;
+  }
+  const f = 255 / Math.max(1, mx - mn);
+  for (let j = 0, i = 0; j < o.length; j++, i += 4) { const q = (o[j] - mn) * f; a[i] = a[i + 1] = a[i + 2] = q; }
+  return d;
+}
+/* Devuelve el primer ISBN válido (978/979 + control correcto) entre los códigos leídos */
+function pickIsbn(texts) {
+  for (const t of texts) { const raw = String(t || '').replace(/\D/g, ''); const r = isbnParse(raw); if (r.ok && raw.length === 13) return { isbn: r.isbn13 }; }
+  const other = texts.map(t => String(t || '').replace(/\D/g, '')).find(Boolean);
+  return other ? { other } : null;
+}
+async function decodeSource(src, w, h, mode) {
+  const texts = [];
+  if (mode === 'native') { if (SCAN.native) (await SCAN.native.detect(src)).forEach(r => texts.push(r.rawValue)); return texts; }
+  const box = mode === 'full' ? [0, 0, 1, 1] : mode === 'top' ? [0, 0, 1, .55] : mode === 'bottom' ? [0, .45, 1, .55] : [0, .2, 1, .6];
+  const img = scanPrep(src, w, h, box, mode === 'sharp' || mode === 'sharpfull', mode === 'full' || mode === 'sharpfull' ? 1400 : 1600);
+  (await SCAN.zx.readBarcodes(img, ZX_OPTS)).forEach(r => texts.push(r.text));
+  return texts;
 }
 function scanStatus(t) { $('#scan-status').textContent = t; }
 function stopScan() {
@@ -1335,52 +1442,79 @@ function finishScan(isbn13) {
   stopScan();
   setTimeout(() => { $('#dlg-scan').close(); const cb = SCAN.onResult; SCAN.onResult = null; cb && cb(isbn13); }, 350);
 }
+function setupZoom(track) {
+  const box = $('#scan-zoom'); box.hidden = true; SCAN.zoom = null;
+  let caps = {}; try { caps = track.getCapabilities ? track.getCapabilities() : {}; } catch (e) {}
+  if (caps.zoom && caps.zoom.max > caps.zoom.min) {
+    const z = caps.zoom, r = $('#scan-zoom-r');
+    r.min = z.min; r.max = Math.min(z.max, 6); r.step = z.step || 0.1;
+    const start = Math.min(+r.max, Math.max(z.min, 2)); r.value = start;
+    track.applyConstraints({ advanced: [{ zoom: start }] }).catch(() => {});
+    r.oninput = () => track.applyConstraints({ advanced: [{ zoom: +r.value }] }).catch(() => {});
+    box.hidden = false; SCAN.zoom = z;
+  }
+  if (caps.torch) { const b = $('#scan-torch'); b.hidden = false; let on = false; b.onclick = () => { on = !on; track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; }
+  if (caps.focusMode && caps.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+}
 async function openScanner(onResult) {
-  SCAN.onResult = onResult; SCAN.last = ''; SCAN.hits = 0;
-  $('#scan-view').classList.remove('ok'); $('#scan-manual').value = ''; $('#scan-torch').hidden = true;
+  SCAN.onResult = onResult; SCAN.n = 0;
+  $('#scan-view').classList.remove('ok'); $('#scan-manual').value = ''; $('#scan-torch').hidden = true; $('#scan-zoom').hidden = true;
   $('#dlg-scan').showModal();
+  const engines = scanEngines().catch(e => { throw e; });
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    scanStatus(location.protocol === 'https:' || location.hostname === 'localhost' ? 'Este navegador no permite usar la cámara. Escribe el ISBN abajo.' : 'La cámara sólo funciona con https. Abre la app desde su dirección web.');
+    scanStatus(location.protocol === 'https:' || location.hostname === 'localhost' ? 'Este navegador no permite vídeo en directo. Usa «Hacer foto del código» o escribe el ISBN.' : 'La cámara sólo funciona con https. Abre la app desde su dirección web.');
     return;
   }
   scanStatus('Abriendo la cámara…');
   try {
-    SCAN.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+    SCAN.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
   } catch (e) {
     const n = e && e.name;
-    scanStatus(n === 'NotAllowedError' ? 'No hay permiso para usar la cámara. Actívalo en Ajustes › Safari › Cámara (o en el candado de la barra de direcciones) y vuelve a intentarlo.'
-      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No se encontró ninguna cámara en este dispositivo.' : 'No se pudo abrir la cámara (' + (n || e) + ').');
+    scanStatus(n === 'NotAllowedError' ? 'No hay permiso para usar la cámara. Actívalo en Ajustes › Safari › Cámara (o en el candado de la barra de direcciones), o usa «Hacer foto del código».'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No se encontró ninguna cámara. Usa «Hacer foto del código» o escribe el ISBN.' : 'No se pudo abrir la cámara (' + (n || e) + '). Prueba con «Hacer foto del código».');
     return;
   }
   if (!$('#dlg-scan').open) return stopScan();
   const v = $('#scan-video'); v.srcObject = SCAN.stream; try { await v.play(); } catch (e) {}
-  const track = SCAN.stream.getVideoTracks()[0];
-  try { const caps = track.getCapabilities ? track.getCapabilities() : {};
-    if (caps.torch) { const b = $('#scan-torch'); b.hidden = false; let on = false; b.onclick = () => { on = !on; track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; }
-    if (caps.focusMode && caps.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
-  } catch (e) {}
+  setupZoom(SCAN.stream.getVideoTracks()[0]);
   scanStatus('Preparando el lector…');
-  let det;
-  try { det = await getDetector(); }
+  try { await engines; }
   catch (e) { scanStatus('No se pudo cargar el lector de códigos (¿sin conexión?). Escribe el ISBN abajo.'); return; }
   if (!SCAN.stream) return;
-  scanStatus('Apunta al código de barras de la contracubierta (el que empieza por 978 o 979).');
+  const hint = 'Pon el código de barras dentro del recuadro, con las barras en vertical. Si se ve borroso, aleja el móvil (15–20 cm)' + (SCAN.zoom ? ' y usa el zoom.' : '.');
+  scanStatus(hint);
+  const modes = SCAN.native ? ['native', 'band', 'sharp', 'native', 'full'] : ['band', 'sharp', 'band', 'full', 'sharpfull'];
+  let lastOther = '', t0 = Date.now();
   SCAN.timer = setInterval(async () => {
-    if (SCAN.busy || !SCAN.stream || v.readyState < 2) return;
+    if (SCAN.busy || !SCAN.stream || v.readyState < 2 || !v.videoWidth) return;
     SCAN.busy = true;
     try {
-      const codes = await det.detect(v);
-      for (const c of codes) {
-        const raw = String(c.rawValue || '').replace(/\D/g, '');
-        const r = isbnParse(raw);
-        if (!r.ok || raw.length !== 13) { if (raw) scanStatus(`Leído ${raw}: no es un ISBN (debe empezar por 978/979). Si hay dos códigos, apunta al de la izquierda.`); continue; }
-        if (raw === SCAN.last) SCAN.hits++; else { SCAN.last = raw; SCAN.hits = 1; }
-        if (SCAN.hits >= 2) return finishScan(r.isbn13);
-      }
+      const mode = modes[SCAN.n++ % modes.length];
+      const got = pickIsbn(await decodeSource(v, v.videoWidth, v.videoHeight, mode));
+      if (got && got.isbn) return finishScan(got.isbn);
+      if (got && got.other && got.other !== lastOther) { lastOther = got.other; scanStatus(`Leído ${got.other}: no es un ISBN (debe empezar por 978/979). Si hay dos códigos, apunta al más grande.`); }
+      if (Date.now() - t0 > 12000) { t0 = Date.now(); scanStatus('Aún no lo leo. Acerca o aleja un poco el libro hasta que las barras se vean nítidas, evita reflejos, o usa «Hacer foto del código».'); }
     } catch (e) { /* fotograma no válido */ }
     finally { SCAN.busy = false; }
-  }, 180);
+  }, 120);
 }
+/* Foto con la cámara del sistema (o una imagen de la galería) */
+async function scanPhoto(file) {
+  if (!file) return;
+  scanStatus('Analizando la foto…');
+  try {
+    await scanEngines();
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
+    const w = bmp.width, h = bmp.height;
+    for (const mode of ['full', 'band', 'top', 'bottom', 'sharp', 'sharpfull', 'native']) {
+      const got = pickIsbn(await decodeSource(bmp, w, h, mode));
+      if (got && got.isbn) { stopScan(); return finishScan(got.isbn); }
+    }
+    scanStatus('No encuentro un ISBN en la foto. Hazla más cerca, de frente, nítida y sin reflejos (que el código ocupe casi todo el ancho).');
+  } catch (e) { scanStatus('No se pudo leer la foto (' + (e.message || e) + ').'); }
+}
+$('#scan-photo').onclick = () => $('#scan-file').click();
+$('#scan-file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; scanPhoto(f); };
 $('#scan-close').onclick = () => { stopScan(); $('#dlg-scan').close(); };
 $('#dlg-scan').addEventListener('close', stopScan);
 $('#scan-manual-ok').onclick = () => {
@@ -1536,7 +1670,7 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#dlg-data').showModal(); };
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#dlg-data').showModal(); };
 $('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
 $('#btn-sync').onclick = () => syncNow();
 $('#btn-logout').onclick = () => endSession();
@@ -1549,6 +1683,7 @@ $('#btn-exp-json').onclick = exportJson;
 $('#btn-exp-csv').onclick = exportCsv;
 $('#btn-import').onclick = () => $('#in-import').click();
 $('#btn-covers').onclick = () => { toast('Buscando portadas…'); queueCovers(true); };
+$('#btn-gbkey').onclick = async () => { await api('setConfig', { gbKey: $('#in-gbkey').value.trim() }); toast($('#in-gbkey').value.trim() ? 'Clave guardada' : 'Clave eliminada'); };
 $('#in-import').onchange = guard(async () => { const f = $('#in-import').files[0]; $('#in-import').value = ''; if (f) await importFile(f); });
 
 /* Libros añadidos a petición: últimos 5 títulos de valter hugo mãe en edición portuguesa (Porto Editora) */
