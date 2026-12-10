@@ -23,6 +23,11 @@ Pulsa 📷 (en la cabecera o junto al campo ISBN) y apunta al código de barras 
 - **📸 Hacer foto del código**: abre la cámara del sistema (enfoca sola) y lee la foto. Es lo más fiable en iPhone.
 - Sólo acepta un EAN-13 que empiece por 978 o 979 con el dígito de control correcto.
 
+## Materias (CDU) e idiomas
+
+- **Género / materia** es un desplegable con la *Tabla simplificada da CDU para as bibliotecas escolares galegas* (act. 10-01-2025), en castellano y agrupada por clase (0 a 9; la 4 está vacía). Se guarda como «número + materia», p. ej. `82-N Narrativa`. Al buscar un ISBN se propone la materia a partir de las categorías de las fuentes. Los géneros antiguos se convierten a la CDU cuando se reconocen; el texto anterior pasa a etiquetas.
+- **Idioma** es un desplegable con código BCP-47: `es-ES` Español (España), `pt-PT` Português (Portugal), `pt-BR`, `es-419`, gl, ca, eu, en, fr, de, it… Los códigos `es`/`pt` de las fuentes se guardan como `es-ES`/`pt-PT`.
+
 ## Fuentes de la búsqueda por ISBN
 
 Google Books, Open Library (dos índices), Biblioteca Nacional de España (SRU), BnF (SRU), Deutsche Nationalbibliothek (SRU) y Crossref, en paralelo. Cada dato se toma de la primera fuente que lo tenga. Google Books sin clave comparte un cupo diario; en 👤 Cuenta se puede poner una clave propia (opcional).

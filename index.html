@@ -364,9 +364,9 @@
         <label class="s4">Autor/es (varios: sepáralos con ;)<input name="autor" list="dl-autor" placeholder="García Márquez, Gabriel"></label>
         <label class="s2">Año<input name="anio" inputmode="numeric"></label>
         <label class="s2">Editorial<input name="editorial" list="dl-editorial"></label>
-        <label class="s2">Idioma<input name="idioma" list="dl-idioma"></label>
+        <label class="s2">Idioma<select name="idioma" id="sel-idioma"></select></label>
         <label class="s2">Páginas<input name="paginas" type="number" min="0"></label>
-        <label class="s2">Género / materia<input name="genero" list="dl-genero"></label>
+        <label class="s4">Género / materia (CDU)<select name="genero" id="sel-genero"></select></label>
         <label class="s2">Formato
           <select name="formato">
             <option>Papel</option><option>Tapa dura</option><option>Bolsillo</option>
@@ -534,6 +534,8 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const today = () => new Date().toISOString().slice(0, 10);
+/* Valores múltiples separados por comas; una materia CDU («82-N Narrativa») es un único valor */
+const splitVals = (v, split) => { v = String(v || ''); return !split ? [v] : /^\d/.test(v.trim()) ? [v.trim()] : v.split(/\s*,\s*/); };
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const stars = n => n ? '★'.repeat(+n) + '☆'.repeat(5 - +n) : '';
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -656,7 +658,7 @@ async function startSession(user) {
   hideAuth(); reloadUI();
   $('#account-email').textContent = USER.email || '';
   if (SB) { await syncNow(); }
-  const added = applySeed();
+  const added = applySeed(); migrateCduIdioma();
   if (added) toast(`Añadidos ${added} libros de valter hugo mãe`);
   setTimeout(() => queueCovers(), 600);
 }
@@ -1049,7 +1051,7 @@ function renderAll() { fillFilters(); renderCarousel(); renderCatalog(); renderL
 /* ===== Filtros / datalists ===== */
 function uniq(field, split) {
   const set = new Set();
-  S.books.forEach(b => String(b[field] || '').split(split ? /\s*,\s*/ : /$^/).forEach(v => v && set.add(v.trim())));
+  S.books.forEach(b => splitVals(b[field], split).forEach(v => v && set.add(v.trim())));
   return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
 }
 function fillSelect(sel, values, label) {
@@ -1075,7 +1077,7 @@ function filtered() {
     if (S.estado === 'Prestados') { if (!activeLoan(b.id)) return false; }
     else if (S.estado && b.estado !== S.estado) return false;
     if (fmt && b.formato !== fmt) return false;
-    if (gen && !String(b.genero).split(/\s*,\s*/).includes(gen)) return false;
+    if (gen && !splitVals(b.genero, true).includes(gen)) return false;
     if (ub && b.ubicacion !== ub) return false;
     if (words.length) {
       const hay = norm([b.titulo, b.autor, b.isbn, b.editorial, b.genero, b.etiquetas, b.notas, b.ubicacion, b.anio, b.signatura].join(' '));
@@ -1167,7 +1169,7 @@ function shelfGroups(list) {
   if (g === 'none') return [['Mi estantería', list]];
   const key = b => {
     if (g === 'leido') return b.estado === 'Leído' && b.fin ? 'Leídos en ' + b.fin.slice(0, 4) : b.estado === 'Leído' ? 'Leídos (sin fecha)' : 'Sin leer todavía';
-    if (g === 'genero') return String(b.genero || '').split(/\s*,\s*/)[0] || 'Sin género';
+    if (g === 'genero') return splitVals(b.genero, true)[0] || 'Sin género';
     if (g === 'autor') return String(b.autor || '').split(/\s*;\s*/)[0] || 'Autor desconocido';
     return b[g] || ({ ubicacion: 'Sin ubicación', estado: 'Sin estado', formato: 'Sin formato' }[g]);
   };
@@ -1226,12 +1228,88 @@ function renderCarousel() {
 }
 function stopCarousel() { clearInterval(CAR.timer); CAR.timer = null; }
 
+/* ===== Materias: Tabla simplificada de la CDU para bibliotecas escolares gallegas (act. 10-01-2025) =====
+   El campo «Género / materia» guarda «número + materia», p. ej. «82-N Narrativa». */
+const CDU = [
+  ['0','Generalidades. Diccionarios. Enciclopedias'],['01','Bibliografías. Catálogos'],['02','Biblioteconomía'],['03','Enciclopedias y diccionarios'],['05','Publicaciones seriadas y periódicas. Anuarios'],
+  ['1','Filosofía. Psicología'],['14','Filosofía'],['15','Psicología'],['16','Lógica. Epistemología. Teoría del conocimiento'],['17','Moral. Ética'],
+  ['2','Religión'],['21','Religiones primitivas y prehistóricas'],['22','Religiones del Lejano Oriente'],['23','Religiones hindúes'],['24','Budismo'],['25','Religiones de la Antigüedad'],['26','Judaísmo'],['27','Cristianismo'],['28','Islamismo'],['29','Movimientos espirituales modernos'],
+  ['3','Ciencias sociales'],['30','Teorías, metodología y métodos de las ciencias sociales'],['31','Demografía. Sociología. Estadística'],['32','Política'],['33','Economía'],['34','Derecho'],['35','Administración pública. Gobierno. Asuntos militares'],['36','Trabajo social. Ayuda social. Vivienda. Seguros'],['37','Educación'],['39','Antropología. Etnografía. Usos. Costumbres. Tradiciones. Mitología'],
+  ['5','Matemáticas. Ciencias naturales'],['50','Generalidades de las ciencias puras'],['51','Matemáticas'],['52','Astronomía. Astrofísica. Investigación espacial'],['53','Física'],['54','Química. Cristalografía. Mineralogía'],['55','Ciencias de la Tierra. Ciencias geológicas'],['56','Paleontología'],['57','Biología'],['58','Botánica'],['59','Zoología'],
+  ['6','Ciencias aplicadas. Medicina. Tecnología'],['60','Biotecnología'],['61','Medicina'],['62','Ingeniería. Tecnología'],['63','Agricultura. Silvicultura. Zootecnia. Vida silvestre'],['64','Economía doméstica. Cocina'],['65','Industrias de la comunicación y el transporte'],['66','Tecnología química. Industrias químicas y afines'],['67','Industrias, comercios y oficios diversos'],['68','Industrias, oficios y comercio'],['69','Industria de la construcción. Materiales de construcción'],
+  ['7','Artes. Juegos. Espectáculos. Deportes'],['71','Planificación territorial, urbanismo. Paisajes, parques, jardines'],['72','Arquitectura'],['73','Artes plásticas (escultura, numismática, cerámica, orfebrería)'],['74','Dibujo. Diseño. Artes aplicadas y artesanía'],['75','Pintura'],['76','Artes gráficas. Grabado'],['77','Fotografía'],['78','Música'],['79','Diversiones. Espectáculos. Juegos. Deportes. Cine'],
+  ['8','Lenguaje. Lingüística. Literatura'],['80','Cuestiones generales de lingüística y literatura. Filología'],['81','Lingüística y lenguas'],['82','Literatura'],['82-C','Cómic'],['82-E','Ensayo'],['82-N','Narrativa'],['82-P','Poesía'],['82-T','Teatro'],
+  ['9','Geografía. Biografías. Historia'],['91','Geografía. Viajes'],['92','Biografías'],['93','Historia'],['94','Historia de España. Historia de Galicia']
+];
+const cduValue = code => { const e = CDU.find(([c]) => c === code); return e ? e[0] + ' ' + e[1] : ''; };
+const isCdu = v => /^\d/.test(String(v || '').trim());
+/* Sugiere una materia CDU a partir del texto de las fuentes (Google Books, Open Library, BNE…), en es/pt/gl/en */
+function suggestCdu(text) {
+  const g = norm(text); if (!g) return '';
+  const rules = [[/comic|novela grafica|graphic novel|banda desenhada|manga/, '82-C'], [/poes|poet|poema|poesia/, '82-P'], [/teatro|drama|theater|theatre/, '82-T'],
+    [/ensayo|ensaio|essay|cronica|chronicle|literary criticism|critica literaria/, '82-E'],
+    [/novela|romance|narrativ|fiction|ficcion|ficcao|cuento|conto|relato|stories|infantil|juvenil|juvenile|children/, '82-N'],
+    [/biograf|biograph|memoir|memorias/, '92'], [/viaje|viagem|travel|geograf/, '91'], [/historia de espana|historia de galicia|spain.*history/, '94'], [/histor/, '93'],
+    [/cocina|cozinha|cook|receta|gastronom/, '64'], [/medicin|salud|saude|health/, '61'], [/filosof|philosoph/, '14'], [/psicolog|psycholog|self-help|autoayuda/, '15'],
+    [/etica|ethic|moral/, '17'], [/econom|business|negocio/, '33'], [/educac|educat|pedagog/, '37'], [/sociolog|social science/, '31'], [/politic/, '32'], [/derecho|direito|\blaw\b/, '34'],
+    [/mitolog|folklore|antropolog/, '39'], [/matemat|mathemat/, '51'], [/astronom/, '52'], [/fisica|physics/, '53'], [/quimica|chemistry/, '54'], [/geolog/, '55'],
+    [/biolog/, '57'], [/botanic/, '58'], [/zoolog|animal/, '59'], [/tecnolog|technolog|ingenier|engineer|computer|informatic/, '62'],
+    [/arquitect|architect/, '72'], [/pintura|painting/, '75'], [/fotograf|photograph/, '77'], [/musica|music/, '78'], [/deporte|desporto|sport|cine|film|juego|game/, '79'],
+    [/\barte|\bart\b|design|diseno/, '7'], [/religi|bible|biblia|cristian|christian/, '2'], [/diccionari|dicionari|dictionar|enciclopedi|encyclop/, '03'], [/lingu|idioma|language|gramatic|grammar/, '81'], [/literat/, '82']];
+  const r = rules.find(([re]) => re.test(g));
+  return r ? cduValue(r[1]) : '';
+}
+/* Idiomas: código BCP-47 guardado + nombre mostrado */
+const IDIOMAS = [['es-ES', 'Español (España)'], ['es-419', 'Español (América)'], ['pt-PT', 'Português (Portugal)'], ['pt-BR', 'Português (Brasil)'],
+  ['gl', 'Galego'], ['ca', 'Català'], ['eu', 'Euskara'], ['ast', 'Asturianu'], ['en', 'English'], ['fr', 'Français'], ['de', 'Deutsch'], ['it', 'Italiano'],
+  ['nl', 'Nederlands'], ['la', 'Latín'], ['el', 'Griego'], ['ru', 'Ruso'], ['ar', 'Árabe'], ['zh', 'Chino'], ['ja', 'Japonés'], ['mul', 'Varios idiomas'], ['und', 'Otro']];
+function normIdioma(v) {
+  const s = String(v || '').trim(); if (!s) return '';
+  const hit = IDIOMAS.find(([c, n]) => c.toLowerCase() === s.toLowerCase() || norm(n) === norm(s)); if (hit) return hit[0];
+  const l = s.toLowerCase().replace('_', '-');
+  if (/^(es|spa|español|espanol|castellano|spanish)$/.test(l)) return 'es-ES';
+  if (/^(pt|por|português|portugues|portuguese)$/.test(l)) return 'pt-PT';
+  if (/^pt-br$/.test(l)) return 'pt-BR';
+  const two = l.split('-')[0]; const h2 = IDIOMAS.find(([c]) => c === two); return h2 ? h2[0] : s;
+}
+const idiomaName = v => { const c = normIdioma(v); const h = IDIOMAS.find(([k]) => k === c); return h ? h[1] : String(v || ''); };
+function fillCduSelect(sel) {
+  let html = '<option value="">—</option>', open = false;
+  CDU.forEach(([c, n]) => {
+    if (c.length === 1) { if (open) html += '</optgroup>'; html += `<optgroup label="${c} ${esc(n.toUpperCase())}">`; open = true; }
+    html += `<option value="${esc(c + ' ' + n)}">${c.length === 1 ? c + ' ' + esc(n) + ' (general)' : ' ' + c + ' ' + esc(n)}</option>`;
+  });
+  sel.innerHTML = html + (open ? '</optgroup>' : '');
+}
+function fillIdiomaSelect(sel) { sel.innerHTML = '<option value="">—</option>' + IDIOMAS.map(([c, n]) => `<option value="${c}">${esc(n)} · ${c}</option>`).join(''); }
+/* Si el libro tiene un valor que no está en la lista (dato antiguo), lo añade para no perderlo */
+function ensureOption(sel, v, label) {
+  if (!v || [...sel.options].some(o => o.value === v)) return;
+  const o = document.createElement('option'); o.value = v; o.textContent = label || v + ' (valor anterior)'; o.dataset.extra = '1'; sel.appendChild(o);
+}
+/* Convierte los géneros antiguos a la CDU (el texto antiguo pasa a etiquetas) y normaliza los idiomas */
+function migrateCduIdioma() {
+  let n = 0; const ts = nowIso();
+  DB.books.forEach(b => {
+    let ch = false;
+    if (b.genero && !isCdu(b.genero)) {
+      const c = suggestCdu(b.genero);
+      if (c) { const tags = String(b.etiquetas || '').split(/\s*,\s*/).filter(Boolean); if (!tags.map(norm).includes(norm(b.genero))) tags.push(b.genero); b.etiquetas = tags.join(', '); b.genero = c; ch = true; }
+    }
+    if (b.idioma) { const i = normIdioma(b.idioma); if (i !== b.idioma) { b.idioma = i; ch = true; } }
+    if (ch) { b.actualizado = ts; n++; }
+  });
+  if (n) persist();
+  return n;
+}
+fillCduSelect($('#sel-genero')); fillIdiomaSelect($('#sel-idioma'));
+
 /* ===== Ficha ===== */
 function openDetail(id) {
   const b = bookById(id); if (!b) return;
   const loan = activeLoan(id);
   const pct = +b.paginas ? Math.min(100, Math.round(100 * (+b.progreso || 0) / +b.paginas)) : 0;
-  const kv = [['ISBN', b.isbn], ['Editorial', b.editorial], ['Año', b.anio], ['Idioma', b.idioma], ['Páginas', b.paginas],
+  const kv = [['ISBN', b.isbn], ['Editorial', b.editorial], ['Año', b.anio], ['Idioma', idiomaName(b.idioma)], ['Páginas', b.paginas],
     ['Género', b.genero], ['Público', b.publico], ['Formato', b.formato], ['Ubicación', b.ubicacion], ['Procedencia', b.procedencia],
     ['Empezado', fmtDate(b.inicio)], ['Terminado', fmtDate(b.fin)]].filter(([, v]) => v);
   const history = S.loans.filter(l => l.libroId === id).sort((a, c) => (c.fechaPrestamo || '').localeCompare(a.fechaPrestamo || ''));
@@ -1295,7 +1373,10 @@ $('#detail-actions').addEventListener('click', async e => {
 function openBookForm(b) {
   const f = $('#book-form'); f.reset(); $('#ext-results').innerHTML = ''; $('#in-ext').value = '';
   $('#book-form-title').textContent = b ? 'Editar libro' : 'Añadir libro';
-  const data = b || { estado: 'Pendiente', formato: 'Papel' };
+  const data = Object.assign({}, b || { estado: 'Pendiente', formato: 'Papel' });
+  [...f.querySelectorAll('option[data-extra]')].forEach(o => o.remove());
+  if (data.idioma) data.idioma = normIdioma(data.idioma);
+  ensureOption(f.elements.genero, data.genero); ensureOption(f.elements.idioma, data.idioma);
   [...f.elements].forEach(el => { if (el.name && data[el.name] !== undefined) el.value = data[el.name]; });
   if (!b) f.elements.id.value = '';
   sigAuto = !b || !b.signatura || b.signatura === makeSignatura(b);
@@ -1323,7 +1404,7 @@ $('#btn-lookup').onclick = async () => {
   const dup = S.books.find(b => b.isbn && b.isbn.replace(/\D/g, '') === isbn.replace(/\D/g, '') && b.id !== $('#book-form').elements.id.value);
   if (dup) toast(`Ya tienes "${dup.titulo}" en el catálogo`);
   const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
-  try { const m = await api('lookupIsbn', isbn); applyMeta(m, false); if (!dup) toast('Datos encontrados' + (m._fuentes ? ' en ' + m._fuentes : '')); }
+  try { const m = await api('lookupIsbn', isbn); m.genero = isCdu(m.genero) ? m.genero : suggestCdu([m.genero, m.titulo].join(' ')); m.idioma = normIdioma(m.idioma); ensureOption($('#sel-idioma'), m.idioma); applyMeta(m, false); if (!dup) toast('Datos encontrados' + (m._fuentes ? ' en ' + m._fuentes : '')); }
   finally { btn.disabled = false; btn.textContent = 'Buscar ISBN'; }
 };
 $('#in-isbn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-lookup').click(); } });
@@ -1616,7 +1697,7 @@ function renderStats() {
   const byMonth = months.map((_, i) => readY.filter(b => +b.fin.slice(5, 7) === i + 1).length);
   const bars = (labels, vals) => { const mx = Math.max(1, ...vals); return `<div class="bars">${vals.map((v, i) => `<div class="col"><div class="b" style="height:${100 * v / mx}%"><span>${v || ''}</span></div><div class="x">${labels[i]}</div></div>`).join('')}</div>`; };
   const top = (field, split, n = 8) => {
-    const c = {}; read.forEach(b => String(b[field] || '').split(split ? /\s*,\s*/ : /$^/).forEach(v => { v = v.trim(); if (v) c[v] = (c[v] || 0) + 1; }));
+    const c = {}; read.forEach(b => splitVals(b[field], split).forEach(v => { v = v.trim(); if (v) c[v] = (c[v] || 0) + 1; }));
     const arr = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n); const mx = arr[0]?.[1] || 1;
     return arr.length ? arr.map(([k, v]) => `<div class="hbar"><div class="lbl" title="${esc(k)}">${esc(k)}</div><div class="track"><div class="fill" style="width:${100 * v / mx}%"></div></div><div>${v}</div></div>`).join('') : '<p class="muted">Aún no hay libros leídos.</p>';
   };
@@ -1691,17 +1772,17 @@ $('#in-import').onchange = guard(async () => { const f = $('#in-import').files[0
 
 /* Libros añadidos a petición: últimos 5 títulos de valter hugo mãe en edición portuguesa (Porto Editora) */
 const SEED_VHM = [
-  { isbn: '9789720034861', titulo: 'As doenças do Brasil', anio: '2021', paginas: '288', genero: 'Romance', formato: 'Papel',
+  { isbn: '9789720034861', titulo: 'As doenças do Brasil', anio: '2021', paginas: '288', genero: '82-N Narrativa', formato: 'Papel',
     portada: 'https://img.portoeditora.pt/images/as-doencas-do-brasil-valter-hugo-mae/NHwyNTM3OTQ1N3wyNDE0MDQ4N3wxNzc4MjI3MjIzMDAwfHwx' },
-  { isbn: '9789720035943', titulo: 'A minha mãe é a minha filha', anio: '2022', paginas: '48', genero: 'Contos, Infantil', formato: 'Tapa dura', publico: 'Primeros lectores (6-8)',
+  { isbn: '9789720035943', titulo: 'A minha mãe é a minha filha', anio: '2022', paginas: '48', genero: '82-N Narrativa', etiquetas: 'valter hugo mãe, contos, infantil', formato: 'Tapa dura', publico: 'Primeros lectores (6-8)',
     notas: 'Ilustraciones de Evelina Oliveira.',
     portada: 'https://img.portoeditora.pt/images/a-minha-mae-e-a-minha-filha-valter-hugo-mae/NHwyNzE2NDc1N3wyOTg5NDY4OHwxNzgwMzEwOTk5MDAwfHwx' },
-  { isbn: '9789720030993', titulo: 'Deus na escuridão', anio: '2024', paginas: '288', genero: 'Romance', formato: 'Papel',
+  { isbn: '9789720030993', titulo: 'Deus na escuridão', anio: '2024', paginas: '288', genero: '82-N Narrativa', formato: 'Papel',
     portada: 'https://img.portoeditora.pt/images/deus-na-escuridao-valter-hugo-mae/NHwyMTg0MTgzNHwyODUxODI5OHwxNzkzOTgzNTQ2MDAwfHwx' },
-  { isbn: '9789720055910', titulo: 'Educação da tristeza', anio: '2025', paginas: '204', genero: 'Crónicas', formato: 'Papel',
+  { isbn: '9789720055910', titulo: 'Educação da tristeza', anio: '2025', paginas: '204', genero: '82-E Ensayo', etiquetas: 'valter hugo mãe, crónicas', formato: 'Papel',
     notas: 'Textos sobre el duelo, el amor y la pérdida.',
     portada: 'https://img.portoeditora.pt/images/educacao-da-tristeza-valter-hugo-mae/NHwzMTk5NTA1NHwzMTQ1Nzc0MHwxNzgyODI5NzM3MDAwfHwx' },
-  { isbn: '9789720031006', titulo: 'O século dos imbecis', anio: '2026', paginas: '340', genero: 'Romance', formato: 'Papel',
+  { isbn: '9789720031006', titulo: 'O século dos imbecis', anio: '2026', paginas: '340', genero: '82-N Narrativa', formato: 'Papel',
     notas: 'Agilulfo, un marqués en tiempos de la República, se vuelve brillante cuando sube la montaña y se embrutece cuando baja; la pequeña villa vive pendiente de él.',
     portada: 'https://img.portoeditora.pt/images/o-seculo-dos-imbecis-valter-hugo-mae/NHwyMTg0MTc4NnwzMzY4NjA3N3wxNzk2ODM0NzkzMDAwfHwx' }
 ];
@@ -1712,7 +1793,7 @@ function applySeed() {
   SEED_VHM.forEach((x, i) => {
     if (have.has(x.isbn)) return;
     const ts = new Date(t0 + i * 1000).toISOString();
-    const b = clean(Object.assign({ autor: 'Mãe, Valter Hugo', editorial: 'Porto Editora', idioma: 'pt', estado: 'Pendiente', etiquetas: 'valter hugo mãe' }, x, { id: uid(), creado: ts, actualizado: ts }), BOOK_FIELDS);
+    const b = clean(Object.assign({ autor: 'Mãe, Valter Hugo', editorial: 'Porto Editora', idioma: 'pt-PT', estado: 'Pendiente', etiquetas: 'valter hugo mãe' }, x, { id: uid(), creado: ts, actualizado: ts }), BOOK_FIELDS);
     b.signatura = makeSignatura(b); DB.books.push(b); n++;
   });
   DB.seedVhm = true; persist(); if (n) reloadUI();
