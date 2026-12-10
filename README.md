@@ -23,6 +23,38 @@ Pulsa 📷 (en la cabecera o junto al campo ISBN) y apunta al código de barras 
 - **📸 Hacer foto del código**: abre la cámara del sistema (enfoca sola) y lee la foto. Es lo más fiable en iPhone.
 - Sólo acepta un EAN-13 que empiece por 978 o 979 con el dígito de control correcto.
 
+## Catálogos portugueses y universitarios (Z39.50)
+
+Un navegador no puede hablar Z39.50 (es un protocolo TCP, no web) y los catálogos de la BNP no permiten consultas desde otras webs. Por eso hay una pequeña **función de Supabase** que hace de puente: [`supabase/functions/catalogos/index.ts`](supabase/functions/catalogos/index.ts).
+
+Consulta en paralelo (máx. 7 s cada uno):
+
+| Catálogo | Acceso |
+|---|---|
+| Biblioteca Nacional de Portugal | URN HTTP (UNIMARC/XML) |
+| PORBASE (catálogo colectivo portugués) | URN HTTP (UNIMARC/XML) |
+| Rede de Bibliotecas de Lisboa | Z39.50 `z3950.cm-lisboa.pt:210/rbml` |
+| Universidade do Porto | Z39.50 `catalogo.up.pt:9991/UPB01` |
+| Universidade de Aveiro | Z39.50 `193.137.169.82:9909/BUA01` |
+| Universidade de Coimbra | Z39.50 `webopac.sib.uc.pt:210/INNOPAC` (MARC) |
+| Universidade Católica (Lisboa) | Z39.50 `hip.lisboa.ucp.pt:210/BUJP` |
+| ISEG (Universidade de Lisboa) | Z39.50 `193.136.163.70:210/KOHA` |
+
+Servidores tomados de la lista oficial de la BNP (zzz.porbase.org). Para añadir otro, añade una línea a `TARGETS` (host, puerto, base de datos, `unimarc` o `usmarc`).
+
+Recoge título, autor (forma «Apellidos, Nombre»), editorial, año, páginas, idioma, materias y **CDU** (UNIMARC 675 / MARC 080), que la app convierte a la tabla simplificada.
+
+### Instalarla (una vez, ~2 minutos)
+
+1. Abre tu proyecto en supabase.com → **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Nombre: `catalogos`. Borra el código de ejemplo y pega el contenido de `supabase/functions/catalogos/index.ts`.
+3. Pulsa **Deploy function**. Deja activada la verificación JWT: la app llama con tu sesión.
+4. En la app, 👤 Cuenta → «Búsqueda por ISBN» debe mostrar 🟢.
+
+Con la CLI: `supabase functions deploy catalogos`.
+
+Si la función no está instalada, la app sigue funcionando con las demás fuentes.
+
 ## Materias (CDU) e idiomas
 
 - **Género / materia** es un desplegable con la *Tabla simplificada da CDU para as bibliotecas escolares galegas* (act. 10-01-2025), en castellano y agrupada por clase (0 a 9; la 4 está vacía). Se guarda como «número + materia», p. ej. `82-N Narrativa`. Al buscar un ISBN se propone la materia a partir de las categorías de las fuentes. Los géneros antiguos se convierten a la CDU cuando se reconocen; el texto anterior pasa a etiquetas.

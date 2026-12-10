@@ -467,6 +467,7 @@
       </div>
       <div class="panel">
         <h3>Búsqueda por ISBN</h3>
+        <p id="catalogos-estado" class="muted" style="font-size:13px"></p>
         <p>La app busca en Google Books, Open Library, la Biblioteca Nacional de España, la BnF (Francia), la DNB (Alemania) y Crossref. Google Books sin clave comparte un cupo diario que a veces se agota; si quieres, pega aquí tu propia clave gratuita de la API de Google Books (opcional).</p>
         <div class="row">
           <input id="in-gbkey" placeholder="Clave de Google Books (opcional)" autocomplete="off" style="flex:1;min-width:200px">
@@ -860,6 +861,23 @@ function dcRecords(doc) {
     };
   });
 }
+/* Catálogos portugueses y universitarios (Z39.50 / URN) a través de la función «catalogos» de tu Supabase.
+   Si la función no está instalada, se ignora sin errores. */
+let CATALOGOS_OFF = false;
+async function catalogosPT(i13) {
+  const cfg = serverCfg(); if (!cfg || CATALOGOS_OFF) return null;
+  let token = cfg.key;
+  try { const { data } = SB ? await SB.auth.getSession() : { data: {} }; if (data && data.session && data.session.access_token) token = data.session.access_token; } catch (e) {}
+  try {
+    const r = await fetch(cfg.url.replace(/\/$/, '') + '/functions/v1/catalogos?isbn=' + i13, { headers: { apikey: cfg.key, Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout ? AbortSignal.timeout(12000) : undefined });
+    if (r.status === 404) { CATALOGOS_OFF = true; return null; }
+    if (!r.ok) return null;
+    const j = await r.json(); const list = (j && j.results) || []; if (!list.length) return null;
+    const out = { __name: list.map(x => x.fuente).join(', ') };
+    list.forEach(x => ['titulo', 'autor', 'editorial', 'anio', 'paginas', 'genero', 'idioma', 'portada', 'cdu'].forEach(k => { if (x[k] && !out[k]) out[k] = k === 'idioma' ? lang2(x[k]) : x[k]; }));
+    return out;
+  } catch (e) { return null; }
+}
 const ISBN_SOURCES = {
   google: async (i13, i10) => {
     const key = (DB.config && DB.config.gbKey) ? '&key=' + encodeURIComponent(DB.config.gbKey) : '';
@@ -878,6 +896,7 @@ const ISBN_SOURCES = {
     return { titulo: d.subtitle ? d.title + ': ' + d.subtitle : d.title, autor: (d.authors || []).map(a => a.name).join('; '), editorial: (d.publishers || []).map(p => p.name).join(', '),
       anio: yearOf(d.publish_date), paginas: d.number_of_pages, genero: (d.subjects || []).slice(0, 3).map(s => s.name).join(', '), portada: d.cover && (d.cover.large || d.cover.medium) };
   },
+  portugal: async i13 => catalogosPT(i13),
   bne: async i13 => marcRecords(await fetchXml('https://catalogo.bne.es/view/sru/34BNE_INST?version=1.2&operation=searchRetrieve&recordSchema=marcxml&maximumRecords=1&query=alma.isbn=' + i13))[0] || null,
   bnf: async i13 => dcRecords(await fetchXml('https://catalogue.bnf.fr/api/SRU?version=1.2&operation=searchRetrieve&recordSchema=dublincore&maximumRecords=1&query=' + encodeURIComponent('bib.isbn all "' + i13 + '"')))[0] || null,
   dnb: async i13 => marcRecords(await fetchXml('https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve&recordSchema=MARC21-xml&maximumRecords=1&query=num%3D' + i13))[0] || null,
@@ -894,7 +913,7 @@ const ISBN_SOURCES = {
     return { titulo: [].concat(w.title || [])[0], autor: (w.author || []).map(a => [a.family, a.given].filter(Boolean).join(', ')).join('; '), editorial: w.publisher, anio: dp[0], idioma: w.language };
   }
 };
-const ISBN_SOURCE_NAMES = { google: 'Google Books', openlibrary: 'Open Library', bne: 'Biblioteca Nacional de España', bnf: 'BnF', dnb: 'Deutsche Nationalbibliothek', olsearch: 'Open Library', crossref: 'Crossref' };
+const ISBN_SOURCE_NAMES = { google: 'Google Books', openlibrary: 'Open Library', bne: 'Biblioteca Nacional de España', bnf: 'BnF', dnb: 'Deutsche Nationalbibliothek', olsearch: 'Open Library', crossref: 'Crossref', portugal: 'Catálogos portugueses' };
 async function lookupIsbnLocal(isbnRaw) {
   const p = isbnParse(isbnRaw);
   const i13 = p.ok ? p.isbn13 : String(isbnRaw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
@@ -903,13 +922,14 @@ async function lookupIsbnLocal(isbnRaw) {
   const order = Object.keys(ISBN_SOURCES);
   const results = await Promise.all(order.map(k => ISBN_SOURCES[k](i13, i10).catch(() => null)));
   const out = { isbn: i13 }, used = new Set();
-  const fill = (k, v, src) => { if (v === undefined || v === null || v === '') return; v = String(v).trim(); if (v && !out[k]) { out[k] = v; used.add(ISBN_SOURCE_NAMES[src]); } };
+  const fill = (k, v, src) => { if (v === undefined || v === null || v === '') return; v = String(v).trim(); if (v && !out[k]) { out[k] = v; const r = results[order.indexOf(src)]; used.add((r && r.__name) || ISBN_SOURCE_NAMES[src]); } };
   // Autor y editorial: primero las bibliotecas nacionales (forma «Apellidos, Nombre», como en un catálogo)
-  const libFirst = ['bne', 'bnf', 'dnb'].map(k => order.indexOf(k)).concat(order.map((k, n) => n).filter(n => !['bne', 'bnf', 'dnb'].includes(order[n])));
+  const LIBS = /^97[89]-?(972|989)/.test(i13) ? ['portugal', 'bne', 'bnf', 'dnb'] : ['bne', 'portugal', 'bnf', 'dnb'];
+  const libFirst = LIBS.map(k => order.indexOf(k)).concat(order.map((k, n) => n).filter(n => !LIBS.includes(order[n])));
   ['autor', 'editorial'].forEach(k => libFirst.forEach(n => { const r = results[n]; if (r && !r.__429) fill(k, r[k], order[n]); }));
   results.forEach((r, n) => { if (r && !r.__429) ['titulo', 'anio', 'paginas', 'genero', 'idioma', 'portada'].forEach(k => fill(k, r[k], order[n])); });
   const gb429 = results[0] && results[0].__429;
-  if (!out.titulo) throw new Error('No se encontró el ISBN ' + i13 + ' en Google Books, Open Library, BNE, BnF ni DNB.' + (gb429 && !(DB.config && DB.config.gbKey) ? ' Google Books ha agotado su cupo gratuito de hoy: puedes poner tu propia clave en 👤 Cuenta.' : ''));
+  if (!out.titulo) throw new Error('No se encontró el ISBN ' + i13 + ' en Google Books, Open Library, BNE, BnF, DNB' + (CATALOGOS_OFF ? '' : ', catálogos portugueses') + '.' + (gb429 && !(DB.config && DB.config.gbKey) ? ' Google Books ha agotado su cupo gratuito de hoy: puedes poner tu propia clave en 👤 Cuenta.' : ''));
   if (!out.portada) out.portada = 'https://covers.openlibrary.org/b/isbn/' + i13 + '-L.jpg?default=false';
   const cduSrc = results.find(r => r && r.cdu); if (cduSrc) out.cdu = cduSrc.cdu;
   out._fuentes = [...used].join(', ');
@@ -1781,7 +1801,7 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; $('#dlg-data').showModal(); };
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); $('#dlg-data').showModal(); };
 $('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
 $('#btn-sync').onclick = () => syncNow();
 $('#btn-logout').onclick = () => endSession();
@@ -1794,6 +1814,13 @@ $('#btn-exp-json').onclick = exportJson;
 $('#btn-exp-csv').onclick = exportCsv;
 $('#btn-import').onclick = () => $('#in-import').click();
 $('#btn-covers').onclick = () => { toast('Buscando portadas…'); queueCovers(true); };
+async function checkCatalogos() {
+  const el = $('#catalogos-estado'); const cfg = serverCfg(); if (!cfg) return;
+  el.textContent = 'Comprobando los catálogos portugueses y universitarios (Z39.50)…';
+  const t0 = Date.now(); CATALOGOS_OFF = false; const r = await catalogosPT('9789720031006');
+  el.innerHTML = CATALOGOS_OFF ? '⚪ Catálogos portugueses y universitarios (BNP, PORBASE, Bibliotecas de Lisboa, universidades por Z39.50): <b>no instalados</b>. Instala la función «catalogos» en tu Supabase (ver README del repositorio).'
+    : r ? `🟢 Catálogos portugueses y universitarios activos (respuesta en ${((Date.now() - t0) / 1000).toFixed(1)} s): ${esc(r.__name)}.` : '🟠 La función «catalogos» está instalada pero no respondió ahora mismo.';
+}
 $('#btn-titulo-bib').onclick = async () => {
   const t = $('#in-titulo-bib').value.trim().slice(0, 40);
   S.config = await api('setConfig', { tituloBib: t }); applyTitle(); toast(t ? 'Título cambiado' : 'Título restablecido: ' + DEFAULT_TITLE);
