@@ -876,7 +876,7 @@ async function catalogosPT(i13) {
     const out = { __name: list.map(x => x.fuente).join(', ') };
     list.forEach(x => ['titulo', 'autor', 'editorial', 'anio', 'paginas', 'genero', 'idioma', 'portada', 'cdu'].forEach(k => { if (x[k] && !out[k]) out[k] = k === 'idioma' ? lang2(x[k]) : x[k]; }));
     return out;
-  } catch (e) { return null; }
+  } catch (e) { if (e && e.name === 'TypeError' && navigator.onLine !== false) CATALOGOS_OFF = true; return null; }   // sin la función, Supabase responde sin CORS
 }
 const ISBN_SOURCES = {
   google: async (i13, i10) => {
@@ -1818,7 +1818,7 @@ async function checkCatalogos() {
   const el = $('#catalogos-estado'); const cfg = serverCfg(); if (!cfg) return;
   el.textContent = 'Comprobando los catálogos portugueses y universitarios (Z39.50)…';
   const t0 = Date.now(); CATALOGOS_OFF = false; const r = await catalogosPT('9789720031006');
-  el.innerHTML = CATALOGOS_OFF ? '⚪ Catálogos portugueses y universitarios (BNP, PORBASE, Bibliotecas de Lisboa, universidades por Z39.50): <b>no instalados</b>. Instala la función «catalogos» en tu Supabase (ver README del repositorio).'
+  el.innerHTML = CATALOGOS_OFF ? '⚪ Catálogos portugueses y universitarios (BNP, PORBASE, Bibliotecas de Lisboa, universidades por Z39.50): <b>no instalados</b> (o sin conexión). Instala la función «catalogos» en tu Supabase (ver README del repositorio).'
     : r ? `🟢 Catálogos portugueses y universitarios activos (respuesta en ${((Date.now() - t0) / 1000).toFixed(1)} s): ${esc(r.__name)}.` : '🟠 La función «catalogos» está instalada pero no respondió ahora mismo.';
 }
 $('#btn-titulo-bib').onclick = async () => {
