@@ -121,8 +121,11 @@
   .rate span:hover, .rate span:hover ~ span { opacity: .55; }
   .notes { white-space: pre-wrap; background: var(--tint); border-radius: 8px; padding: 10px; margin-top: 10px; font-size: 14px; }
   .tags span { display: inline-block; background: var(--tint-2); border-radius: 999px; padding: 1px 9px; font-size: 12px; margin: 2px 4px 2px 0; }
-  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--ink); color: var(--cream); border: 1px solid var(--gold); padding: 9px 18px; border-radius: 999px; transition: transform .25s; z-index: 50; font-size: 14px; }
-  #toast.on { transform: translateX(-50%) translateY(0); }
+  /* Aviso: en la capa superior (por delante de cualquier ventana) y arriba de la pantalla */
+  #toast { position: fixed; inset: auto; top: calc(14px + env(safe-area-inset-top)); left: 50%; margin: 0; transform: translateX(-50%) translateY(-140%); opacity: 0; background: var(--ink); color: var(--cream); border: 1px solid var(--gold); padding: 10px 18px; border-radius: 14px; transition: transform .25s, opacity .25s; z-index: 1000; font-size: 14px; width: max-content; max-width: min(560px, 92vw); text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.35); pointer-events: none; }
+  #toast.on { transform: translateX(-50%) translateY(0); opacity: 1; }
+  #toast.warn { background: #7a4b10; border-color: var(--gold); }
+  .dup-alert { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #fbefdc; border: 1px solid var(--gold); color: #5a3a0c; font-size: 13px; line-height: 1.4; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 40; font-family: var(--serif); font-size: 18px; color: var(--muted); }
   .muted { color: var(--muted); } .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   header .btn.warn, .btn.warn { border-color: var(--gold); color: var(--gold); }
@@ -506,7 +509,7 @@
 
 <datalist id="dl-autor"></datalist><datalist id="dl-editorial"></datalist><datalist id="dl-idioma"></datalist>
 <datalist id="dl-genero"></datalist><datalist id="dl-ubic"></datalist><datalist id="dl-proc"></datalist><datalist id="dl-persona"></datalist>
-<div id="toast"></div>
+<div id="toast" popover="manual"></div>
 <div id="print-area"></div>
 <div id="spine-tip"></div>
 
@@ -553,7 +556,13 @@ const splitVals = (v, split) => { v = String(v || ''); return !split ? [v] : /^\
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const stars = n => n ? '★'.repeat(+n) + '☆'.repeat(5 - +n) : '';
 const fmtDate = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
+function toast(msg, warn) {
+  const t = $('#toast'); t.textContent = msg; t.classList.toggle('warn', !!warn);
+  // Como «popover», se vuelve a abrir cada vez para quedar por encima de la última ventana abierta
+  if (t.showPopover) { try { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); } catch (e) {} }
+  requestAnimationFrame(() => t.classList.add('on'));
+  clearTimeout(t._h); t._h = setTimeout(() => { t.classList.remove('on'); setTimeout(() => { if (!t.classList.contains('on') && t.hidePopover) try { t.hidePopover(); } catch (e) {} }, 300); }, warn ? 5000 : 2600);
+}
 
 /* ===== Cuentas y sincronización (Supabase) ===== */
 // Datos del servidor. Si se dejan vacíos, la app los pide una vez en la pantalla de acceso.
@@ -1455,7 +1464,7 @@ $('#btn-lookup').onclick = async () => {
   if (chk.ok) { isbn = chk.isbn13; $('#in-isbn').value = isbn; showIsbnInfo(); }
   else if (!confirm((chk.msg || 'ISBN no válido') + '\n\n¿Buscar de todas formas?')) return;
   const dup = S.books.find(b => b.isbn && b.isbn.replace(/\D/g, '') === isbn.replace(/\D/g, '') && b.id !== $('#book-form').elements.id.value);
-  if (dup) toast(`Ya tienes «${dup.titulo}»: si guardas, se sumará como otro ejemplar`);
+  if (dup) toast(`⚠ Ya tienes «${dup.titulo}»: si guardas, se sumará como otro ejemplar`, true);
   const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
   try { const m = await api('lookupIsbn', isbn); m.genero = isCdu(m.genero) ? m.genero : (cduFromUdc(m.cdu) || suggestCdu([m.genero, m.titulo].join(' '))); m.idioma = normIdioma(m.idioma); ensureOption($('#sel-idioma'), m.idioma); applyMeta(m, false); if (!dup) toast('Datos encontrados' + (m._fuentes ? ' en ' + m._fuentes : '')); }
   finally { btn.disabled = false; btn.textContent = 'Buscar ISBN'; }
@@ -1510,7 +1519,11 @@ function isbnExplain(v) {
     ` <span>(${parts.map(([n]) => esc(n)).join(' · ')})</span>` + (r.from === 10 ? `<br><b>ISBN-10 ${r.isbn10} convertido a ISBN-13</b>` : '');
   return { html, ok: true, isbn13: i };
 }
-function showIsbnInfo() { const box = $('#isbn-info'), e = isbnExplain($('#in-isbn').value); box.innerHTML = e.html; box.classList.toggle('bad', !!e.html && !e.ok); }
+function showIsbnInfo() {
+  const box = $('#isbn-info'), e = isbnExplain($('#in-isbn').value); box.innerHTML = e.html; box.classList.toggle('bad', !!e.html && !e.ok);
+  const f = $('#book-form'), dup = e.ok && typeof findByIsbn === 'function' && findByIsbn($('#in-isbn').value, f.elements.id.value);
+  if (dup) box.innerHTML += `<div class="dup-alert">⚠ Ya tienes ${copies(dup) > 1 ? copies(dup) + ' ejemplares' : 'un ejemplar'} de <b>«${esc(dup.titulo)}»</b> en la biblioteca.${f.elements.id.value ? '' : ' Si guardas, se sumará como otro ejemplar de ese registro (no se duplica).'}</div>`;
+}
 $('#in-isbn').addEventListener('input', showIsbnInfo);
 $('#in-isbn').addEventListener('blur', () => { const r = isbnParse($('#in-isbn').value); if (r.ok && r.from === 10) { $('#in-isbn').value = r.isbn13; showIsbnInfo(); } });
 
