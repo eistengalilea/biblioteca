@@ -565,7 +565,7 @@ async function syncNow() {
     if (localChanged) reloadUI();
     SYNC.last = new Date(); setSync('ok');
   } catch (e) {
-    setSync('error', /relation|does not exist|schema cache/i.test(e.message || '') ? 'Falta crear la tabla «bibliotecas» en Supabase.' : (e.message || String(e)));
+    setSync('error', /relation|does not exist|schema cache/i.test(e.message || '') ? 'Falta crear la tabla «bibliotecas» en Supabase.' : /permission denied|42501/i.test((e.message || '') + (e.code || '')) ? 'Supabase no da permiso a la tabla «bibliotecas»: falta ejecutar el GRANT.' : (e.message || String(e)));
   } finally {
     SYNC.busy = false;
     if (SYNC.again) { SYNC.again = false; scheduleSync(300); }
