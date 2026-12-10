@@ -836,7 +836,8 @@ function marcRecords(doc) {
       anio: yearOf(pub ? sf(pub, 'c')[0] : '') || yearOf(cf('008').slice(7, 11)),
       paginas: f('300')[0] ? pagesOf(sf(f('300')[0], 'a')[0]) : '',
       idioma: lang2(cf('008').slice(35, 38)) || (f('041')[0] ? lang2(sf(f('041')[0], 'a')[0]) : ''),
-      genero: f('650').map(d => sf(d, 'a')[0]).filter(Boolean).slice(0, 3).join(', ')
+      genero: f('650').map(d => sf(d, 'a')[0]).filter(Boolean).slice(0, 3).join(', '),
+      cdu: f('080')[0] ? sf(f('080')[0], 'a')[0] : ''
     };
   });
 }
@@ -902,6 +903,7 @@ async function lookupIsbnLocal(isbnRaw) {
   const gb429 = results[0] && results[0].__429;
   if (!out.titulo) throw new Error('No se encontró el ISBN ' + i13 + ' en Google Books, Open Library, BNE, BnF ni DNB.' + (gb429 && !(DB.config && DB.config.gbKey) ? ' Google Books ha agotado su cupo gratuito de hoy: puedes poner tu propia clave en 👤 Cuenta.' : ''));
   if (!out.portada) out.portada = 'https://covers.openlibrary.org/b/isbn/' + i13 + '-L.jpg?default=false';
+  const cduSrc = results.find(r => r && r.cdu); if (cduSrc) out.cdu = cduSrc.cdu;
   out._fuentes = [...used].join(', ');
   return out;
 }
@@ -1241,6 +1243,17 @@ const CDU = [
   ['8','Lenguaje. Lingüística. Literatura'],['80','Cuestiones generales de lingüística y literatura. Filología'],['81','Lingüística y lenguas'],['82','Literatura'],['82-C','Cómic'],['82-E','Ensayo'],['82-N','Narrativa'],['82-P','Poesía'],['82-T','Teatro'],
   ['9','Geografía. Biografías. Historia'],['91','Geografía. Viajes'],['92','Biografías'],['93','Historia'],['94','Historia de España. Historia de Galicia']
 ];
+/* Convierte una CDU completa de catálogo (p. ej. «821.134.2-31», campo 080 de la BNE) a la tabla simplificada */
+function cduFromUdc(u) {
+  u = String(u || '').trim(); if (!/^\d/.test(u)) return '';
+  if (/^82/.test(u)) {
+    if (/-91|-5\b|comic|historiet/i.test(u)) return cduValue('82-C');
+    const f = (u.match(/-(\d)/) || [])[1];
+    return cduValue({ 1: '82-P', 2: '82-T', 3: '82-N', 4: '82-E', 9: '82-N' }[f] || '82');
+  }
+  for (let k = u.replace(/[^\d]/g, '').slice(0, 2); k; k = k.slice(0, -1)) { const v = cduValue(k); if (v) return v; }
+  return '';
+}
 const cduValue = code => { const e = CDU.find(([c]) => c === code); return e ? e[0] + ' ' + e[1] : ''; };
 const isCdu = v => /^\d/.test(String(v || '').trim());
 /* Sugiere una materia CDU a partir del texto de las fuentes (Google Books, Open Library, BNE…), en es/pt/gl/en */
@@ -1404,7 +1417,7 @@ $('#btn-lookup').onclick = async () => {
   const dup = S.books.find(b => b.isbn && b.isbn.replace(/\D/g, '') === isbn.replace(/\D/g, '') && b.id !== $('#book-form').elements.id.value);
   if (dup) toast(`Ya tienes "${dup.titulo}" en el catálogo`);
   const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
-  try { const m = await api('lookupIsbn', isbn); m.genero = isCdu(m.genero) ? m.genero : suggestCdu([m.genero, m.titulo].join(' ')); m.idioma = normIdioma(m.idioma); ensureOption($('#sel-idioma'), m.idioma); applyMeta(m, false); if (!dup) toast('Datos encontrados' + (m._fuentes ? ' en ' + m._fuentes : '')); }
+  try { const m = await api('lookupIsbn', isbn); m.genero = isCdu(m.genero) ? m.genero : (cduFromUdc(m.cdu) || suggestCdu([m.genero, m.titulo].join(' '))); m.idioma = normIdioma(m.idioma); ensureOption($('#sel-idioma'), m.idioma); applyMeta(m, false); if (!dup) toast('Datos encontrados' + (m._fuentes ? ' en ' + m._fuentes : '')); }
   finally { btn.disabled = false; btn.textContent = 'Buscar ISBN'; }
 };
 $('#in-isbn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-lookup').click(); } });
