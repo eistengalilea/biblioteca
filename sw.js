@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // Tipografías: se guardan para poder usarlas sin conexión.
-  if (/fonts\.(googleapis|gstatic)\.com$|^cdn\.jsdelivr\.net$/.test(url.hostname)) {
+  if (/fonts\.(googleapis|gstatic)\.com$|^(cdn|fastly)\.jsdelivr\.net$/.test(url.hostname)) {
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return r; })));
   }
 });
