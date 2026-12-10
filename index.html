@@ -829,7 +829,7 @@ function marcRecords(doc) {
     const t245 = f('245')[0], pub = f('264')[0] || f('260')[0];
     return {
       titulo: t245 ? cleanTitle(sf(t245, 'ab').join(' : ')) : '',
-      autor: [...f('100'), ...f('700')].map(d => cleanAuthor(sf(d, 'a')[0])).filter(Boolean).slice(0, 3).join('; '),
+      autor: [...new Set([...f('100'), ...f('700')].map(d => cleanAuthor(sf(d, 'a')[0])).filter(Boolean))].slice(0, 3).join('; '),
       editorial: pub ? cleanPub(sf(pub, 'b')[0]) : '',
       anio: yearOf(pub ? sf(pub, 'c')[0] : '') || yearOf(cf('008').slice(7, 11)),
       paginas: f('300')[0] ? pagesOf(sf(f('300')[0], 'a')[0]) : '',
@@ -844,7 +844,7 @@ function dcRecords(doc) {
   return recs.map(dc => {
     const g = n => [...dc.getElementsByTagNameNS('http://purl.org/dc/elements/1.1/', n)].map(e => e.textContent.trim());
     return {
-      titulo: cleanTitle(g('title')[0]), autor: [...g('creator'), ...g('contributor')].map(cleanAuthor).filter(Boolean).slice(0, 3).join('; '),
+      titulo: cleanTitle(g('title')[0]), autor: [...new Set([...g('creator'), ...g('contributor')].map(cleanAuthor).filter(Boolean))].slice(0, 3).join('; '),
       editorial: cleanPub(g('publisher').slice(-1)[0]), anio: yearOf(g('date').join(' ')), idioma: lang2(g('language')[0]), paginas: pagesOf(g('format').join(' '))
     };
   });
