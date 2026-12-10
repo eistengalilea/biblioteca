@@ -203,6 +203,9 @@
   .facing img { width: 100%; height: 100%; object-fit: cover; } .facing:hover { transform: translateY(-8px); }
   .shelf-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--slate); margin: -4px 0 14px; }
   #spine-tip { position: fixed; pointer-events: none; z-index: 60; background: var(--ink); color: var(--cream); border: 1px solid var(--gold); padding: 6px 10px; border-radius: 6px; font-size: 13px; max-width: 260px; opacity: 0; transition: opacity .15s; }
+  .spine .cp { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); font: 700 10px/1 var(--sans, sans-serif); background: var(--gold); color: var(--ink); border-radius: 8px; padding: 2px 4px; z-index: 2; }
+  .card .cover .cp { position: absolute; left: 8px; bottom: 8px; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 12px; border-radius: 10px; padding: 2px 8px; }
+  .facing { position: relative; } .facing .cp { position: absolute; top: 4px; right: 4px; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 10px; border-radius: 8px; padding: 2px 4px; }
   #spine-tip b { font-family: var(--serif); display: block; } #spine-tip.on { opacity: 1; }
   /* iPhone / iPad */
   header { padding-top: env(safe-area-inset-top); }
@@ -366,6 +369,7 @@
         <label class="s2">Editorial<input name="editorial" list="dl-editorial"></label>
         <label class="s2">Idioma<select name="idioma" id="sel-idioma"></select></label>
         <label class="s2">Páginas<input name="paginas" type="number" min="0"></label>
+        <label class="s2">Ejemplares<input name="ejemplares" type="number" min="1" step="1" placeholder="1"></label>
         <label class="s4">Género / materia (CDU)<select name="genero" id="sel-genero"></select></label>
         <label class="s2">Formato
           <select name="formato">
@@ -462,6 +466,7 @@
           <button class="btn small" id="btn-exp-csv">Exportar CSV</button>
           <button class="btn small" id="btn-import">Importar…</button>
           <button class="btn small" id="btn-covers" title="Busca por ISBN las portadas que falten y saca su color">Buscar portadas y colores</button>
+          <button class="btn small warn" id="btn-merge-dups" hidden title="Une los registros con el mismo ISBN en uno solo con varios ejemplares">Unir libros repetidos</button>
           <input type="file" id="in-import" accept=".json,.csv,text/csv,application/json" hidden>
         </div>
       </div>
@@ -556,7 +561,7 @@ const SUPABASE_URL = 'https://wuaxobiabnjmcparonmn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lcv4zdBavdM7kA7ILLgA2g_O1yYB-Ns';
 const CFG_KEY = 'miBiblioteca.server';
 const OLD_LS_KEY = 'miBiblioteca.v1';
-const BOOK_FIELDS = ['id','isbn','titulo','autor','editorial','anio','idioma','paginas','genero','signatura','publico','etiquetas','formato','ubicacion','portada','color','color2','procedencia','estado','inicio','fin','valoracion','progreso','notas','creado','actualizado'];
+const BOOK_FIELDS = ['id','isbn','titulo','autor','editorial','anio','idioma','paginas','ejemplares','genero','signatura','publico','etiquetas','formato','ubicacion','portada','color','color2','procedencia','estado','inicio','fin','valoracion','progreso','notas','creado','actualizado'];
 const LOAN_FIELDS = ['id','libroId','persona','fechaPrestamo','fechaPrevista','fechaDevolucion','notas','creado','actualizado'];
 const emptyDB = () => ({ books: [], loans: [], config: { metaAnual: '12' }, deleted: {}, version: 2 });
 let DB = emptyDB();
@@ -668,6 +673,7 @@ async function startSession(user) {
   $('#account-email').textContent = USER.email || '';
   if (SB) { await syncNow(); }
   const added = applySeed(); migrateCduIdioma();
+  setTimeout(() => { const d = duplicateGroups().length; if (d) toast(`Tienes ${d} libro(s) con el ISBN repetido. Únelos en 👤 Cuenta`); }, 3000);
   if (added) toast(`Añadidos ${added} libros de valter hugo mãe`);
   setTimeout(() => queueCovers(), 600);
 }
@@ -1155,7 +1161,7 @@ function renderCatalog() {
     el.innerHTML = `<div class="grid">${list.map(b => {
       const pct = b.estado === 'Leyendo' && +b.paginas ? Math.min(100, Math.round(100 * (+b.progreso || 0) / +b.paginas)) : null;
       return `<div class="card" data-id="${b.id}">
-        <div class="cover">${coverHtml(b)}<span class="badge ${esc(b.estado)}">${esc(b.estado)}</span>${activeLoan(b.id) ? '<span class="lent">Prestado</span>' : ''}</div>
+        <div class="cover">${coverHtml(b)}<span class="badge ${esc(b.estado)}">${esc(b.estado)}</span>${activeLoan(b.id) ? '<span class="lent">Prestado</span>' : ''}${copiesBadge(b, ' ejemplares')}</div>
         <div class="meta"><div class="t">${esc(b.titulo)}</div><div class="a">${esc(b.autor)}</div>${b.signatura ? `<div class="sig">${esc(b.signatura)}</div>` : ''}
         ${b.valoracion ? `<div class="stars">${stars(b.valoracion)}</div>` : ''}
         ${pct !== null ? `<div class="progress"><i style="width:${pct}%"></i></div>` : ''}</div></div>`;
@@ -1163,7 +1169,7 @@ function renderCatalog() {
   } else {
     el.innerHTML = `<table><thead><tr><th></th><th>Título</th><th>Autor</th><th class="hide-sm">Año</th><th>Estado</th><th class="hide-sm">Signatura</th><th class="hide-sm">Ubicación</th><th class="hide-sm">Valoración</th></tr></thead><tbody>
       ${list.map(b => `<tr class="clickable" data-id="${b.id}"><td>${b.portada ? `<img class="list-cover" src="${esc(b.portada)}" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}</td>
-      <td><b>${esc(b.titulo)}</b>${activeLoan(b.id) ? ' <span class="muted">(prestado)</span>' : ''}</td><td>${esc(b.autor)}</td><td class="hide-sm">${esc(b.anio)}</td>
+      <td><b>${esc(b.titulo)}</b>${copies(b) > 1 ? ` <span class="muted">(${copies(b)} ejemplares)</span>` : ''}${activeLoan(b.id) ? ' <span class="muted">(prestado)</span>' : ''}</td><td>${esc(b.autor)}</td><td class="hide-sm">${esc(b.anio)}</td>
       <td>${esc(b.estado)}</td><td class="hide-sm sig">${esc(b.signatura)}</td><td class="hide-sm">${esc(b.ubicacion)}</td><td class="hide-sm stars">${stars(b.valoracion)}</td></tr>`).join('')}
       </tbody></table>`;
   }
@@ -1192,13 +1198,13 @@ function shortAuthor(a) {
 }
 function spineHtml(b) {
   if (b.formato === 'Ebook' || b.formato === 'Audiolibro') {
-    return `<div class="slot"><div class="facing" data-id="${b.id}" data-tip="1">${b.portada ? `<img src="${esc(b.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div></div>`;
+    return `<div class="slot"><div class="facing" data-id="${b.id}" data-tip="1">${b.portada ? `<img src="${esc(b.portada)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${copiesBadge(b)}</div></div>`;
   }
   const { w, h } = spineSize(b);
   const [c1, c2, c3] = /^#[0-9a-f]{6}$/i.test(b.color || '') ? [b.color, textOn(b.color), /^#[0-9a-f]{6}$/i.test(b.color2 || '') ? b.color2 : textOn(b.color)] : SPINE_THEMES[hash(b.titulo + b.autor) % SPINE_THEMES.length];
   const cls = ['spine', b.estado === 'Leyendo' ? 'reading' : '', activeLoan(b.id) ? 'lent' : '', b.estado === 'Deseado' ? 'wish' : ''].join(' ');
   return `<div class="slot"><div class="${cls}" data-id="${b.id}" data-tip="1" style="--w:${w}px;--h:${h}px;--c1:${c1};--c2:${c2};--c3:${c3}">
-    ${b.estado === 'Leyendo' ? '<i class="flag"></i>' : ''}<span class="st">${esc(b.titulo)}</span>${w >= 26 ? `<span class="sa">${esc(shortAuthor(b.autor).slice(0, Math.floor(w / 6)))}</span>` : ''}</div></div>`;
+    ${b.estado === 'Leyendo' ? '<i class="flag"></i>' : ''}${copiesBadge(b)}<span class="st">${esc(b.titulo)}</span>${w >= 26 ? `<span class="sa">${esc(shortAuthor(b.autor).slice(0, Math.floor(w / 6)))}</span>` : ''}</div></div>`;
 }
 function shelfGroups(list) {
   const g = S.group;
@@ -1223,7 +1229,7 @@ document.addEventListener('mouseover', e => {
   const el = e.target.closest('[data-tip]'); const tip = $('#spine-tip');
   if (!el) { tip.classList.remove('on'); return; }
   const b = bookById(el.dataset.id); if (!b) return;
-  tip.innerHTML = `<b>${esc(b.titulo)}</b>${esc(b.autor)}${b.anio ? ' · ' + esc(b.anio) : ''}<br><span style="color:var(--gold)">${esc(b.estado)}${b.valoracion ? ' · ' + stars(b.valoracion) : ''}</span>`;
+  tip.innerHTML = `<b>${esc(b.titulo)}</b>${esc(b.autor)}${b.anio ? ' · ' + esc(b.anio) : ''}<br><span style="color:var(--gold)">${copies(b) > 1 ? copies(b) + ' ejemplares · ' : ''}${esc(b.estado)}${b.valoracion ? ' · ' + stars(b.valoracion) : ''}</span>`;
   tip.classList.add('on');
 });
 document.addEventListener('mousemove', e => { const tip = $('#spine-tip'); if (tip.classList.contains('on')) { tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; } });
@@ -1356,7 +1362,7 @@ function openDetail(id) {
   const b = bookById(id); if (!b) return;
   const loan = activeLoan(id);
   const pct = +b.paginas ? Math.min(100, Math.round(100 * (+b.progreso || 0) / +b.paginas)) : 0;
-  const kv = [['ISBN', b.isbn], ['Editorial', b.editorial], ['Año', b.anio], ['Idioma', idiomaName(b.idioma)], ['Páginas', b.paginas],
+  const kv = [['ISBN', b.isbn], ['Editorial', b.editorial], ['Año', b.anio], ['Idioma', idiomaName(b.idioma)], ['Páginas', b.paginas], ['Ejemplares', copies(b) > 1 ? `${copies(b)} ejemplares de este libro` : ''],
     ['Género', b.genero], ['Público', b.publico], ['Formato', b.formato], ['Ubicación', b.ubicacion], ['Procedencia', b.procedencia],
     ['Empezado', fmtDate(b.inicio)], ['Terminado', fmtDate(b.fin)]].filter(([, v]) => v);
   const history = S.loans.filter(l => l.libroId === id).sort((a, c) => (c.fechaPrestamo || '').localeCompare(a.fechaPrestamo || ''));
@@ -1449,7 +1455,7 @@ $('#btn-lookup').onclick = async () => {
   if (chk.ok) { isbn = chk.isbn13; $('#in-isbn').value = isbn; showIsbnInfo(); }
   else if (!confirm((chk.msg || 'ISBN no válido') + '\n\n¿Buscar de todas formas?')) return;
   const dup = S.books.find(b => b.isbn && b.isbn.replace(/\D/g, '') === isbn.replace(/\D/g, '') && b.id !== $('#book-form').elements.id.value);
-  if (dup) toast(`Ya tienes "${dup.titulo}" en el catálogo`);
+  if (dup) toast(`Ya tienes «${dup.titulo}»: si guardas, se sumará como otro ejemplar`);
   const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
   try { const m = await api('lookupIsbn', isbn); m.genero = isCdu(m.genero) ? m.genero : (cduFromUdc(m.cdu) || suggestCdu([m.genero, m.titulo].join(' '))); m.idioma = normIdioma(m.idioma); ensureOption($('#sel-idioma'), m.idioma); applyMeta(m, false); if (!dup) toast('Datos encontrados' + (m._fuentes ? ' en ' + m._fuentes : '')); }
   finally { btn.disabled = false; btn.textContent = 'Buscar ISBN'; }
@@ -1668,9 +1674,54 @@ $('#btn-ext').onclick = async () => {
 };
 $('#in-ext').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-ext').click(); } });
 
+/* ===== Ejemplares: un registro por ISBN; los ejemplares repetidos se cuentan, no se duplican ===== */
+const copies = b => Math.max(1, parseInt(b.ejemplares, 10) || 1);
+const copiesBadge = (b, suffix) => copies(b) > 1 ? `<span class="cp" title="${copies(b)} ejemplares">×${copies(b)}${suffix ? '' : ''}</span>` : '';
+const isbnKey = v => { const r = isbnParse(v); return r.ok ? r.isbn13 : String(v || '').replace(/[^0-9Xx]/g, '').toUpperCase(); };
+const findByIsbn = (isbn, exceptId) => { const k = isbnKey(isbn); return k ? S.books.find(b => b.id !== exceptId && isbnKey(b.isbn) === k) : null; };
+function duplicateGroups() {
+  const m = {}; DB.books.forEach(b => { const k = isbnKey(b.isbn); if (k) (m[k] = m[k] || []).push(b); });
+  return Object.values(m).filter(g => g.length > 1);
+}
+/* Une los registros con el mismo ISBN: se queda el más antiguo, suma los ejemplares, completa los campos vacíos
+   y pasa a él los préstamos de los demás */
+function mergeDuplicates() {
+  const groups = duplicateGroups(); if (!groups.length) return 0;
+  const ts = nowIso(); let removed = 0;
+  groups.forEach(g => {
+    g.sort((a, b) => String(a.creado || '').localeCompare(String(b.creado || '')));
+    const keep = g[0];
+    let total = 0; g.forEach(b => total += copies(b));
+    g.slice(1).forEach(b => {
+      BOOK_FIELDS.forEach(f => { if (!['id', 'creado', 'actualizado', 'ejemplares'].includes(f) && !keep[f] && b[f]) keep[f] = b[f]; });
+      if (b.ubicacion && keep.ubicacion && b.ubicacion !== keep.ubicacion && !keep.ubicacion.includes(b.ubicacion)) keep.ubicacion += ' / ' + b.ubicacion;
+      if (b.notas && keep.notas && b.notas !== keep.notas) keep.notas += '\n\n' + b.notas;
+      DB.loans.forEach(l => { if (l.libroId === b.id) { l.libroId = keep.id; l.actualizado = ts; } });
+      DB.deleted[b.id] = ts; removed++;
+    });
+    keep.ejemplares = String(total); keep.actualizado = ts;
+    const drop = new Set(g.slice(1).map(b => b.id)); DB.books = DB.books.filter(b => !drop.has(b.id));
+  });
+  persist(); reloadUI(); return removed;
+}
+function refreshDupButton() {
+  const n = duplicateGroups().length, b = $('#btn-merge-dups'); if (!b) return;
+  b.hidden = !n; b.textContent = `Unir libros repetidos (${n})`;
+}
 $('#book-form').addEventListener('submit', async e => {
   e.preventDefault();
   const obj = formObj();
+  if (obj.ejemplares && copies(obj) === 1) obj.ejemplares = '';
+  const dup = obj.isbn && findByIsbn(obj.isbn, obj.id);
+  if (dup && !obj.id) {
+    const n = copies(dup), add = copies(obj);
+    if (!confirm(`⚠ Ya tienes ${n > 1 ? n + ' ejemplares' : 'un ejemplar'} de «${dup.titulo}» (ISBN ${dup.isbn}).\n\nAceptar: guardar este como otro ejemplar del mismo registro (pasará a tener ${n + add} ejemplares; no se duplica en la estantería).\nCancelar: no guardar.`)) return;
+    const saved = await api('saveBook', { id: dup.id, ejemplares: String(n + add) });
+    const i = S.books.findIndex(b => b.id === saved.id); if (i !== -1) S.books[i] = saved;
+    $('#dlg-book').close(); renderAll(); toast(`Ejemplar añadido: ahora tienes ${n + add} de «${dup.titulo}»`); openDetail(dup.id);
+    return;
+  }
+  if (dup && obj.id && !confirm(`⚠ Ya hay otro registro con el ISBN ${obj.isbn}: «${dup.titulo}».\n\n¿Guardar igualmente como registro aparte?\n(Para contar ejemplares, cambia el número de «Ejemplares» en ese registro).`)) return;
   if (!obj.signatura) obj.signatura = makeSignatura(obj);
   if (obj.estado === 'Leído' && !obj.fin) obj.fin = today();
   if (obj.estado === 'Leyendo' && !obj.inicio) obj.inicio = today();
@@ -1801,7 +1852,7 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); $('#dlg-data').showModal(); };
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); refreshDupButton(); $('#dlg-data').showModal(); };
 $('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
 $('#btn-sync').onclick = () => syncNow();
 $('#btn-logout').onclick = () => endSession();
@@ -1821,6 +1872,11 @@ async function checkCatalogos() {
   el.innerHTML = CATALOGOS_OFF ? '⚪ Catálogos portugueses y universitarios (BNP, PORBASE, Bibliotecas de Lisboa, universidades por Z39.50): <b>no instalados</b> (o sin conexión). Instala la función «catalogos» en tu Supabase (ver README del repositorio).'
     : r ? `🟢 Catálogos portugueses y universitarios activos (respuesta en ${((Date.now() - t0) / 1000).toFixed(1)} s): ${esc(r.__name)}.` : '🟠 La función «catalogos» está instalada pero no respondió ahora mismo.';
 }
+$('#btn-merge-dups').onclick = () => {
+  const g = duplicateGroups(); if (!g.length) return;
+  if (!confirm(`Hay ${g.length} libro(s) con el ISBN repetido:\n\n${g.slice(0, 8).map(x => '• ' + x[0].titulo + ' (' + x.length + ' registros)').join('\n')}\n\nSe unirán en un solo registro por libro, sumando los ejemplares. Los préstamos se conservan. ¿Continuar?`)) return;
+  const n = mergeDuplicates(); refreshDupButton(); toast(`Unidos: ${n} registro(s) repetido(s) pasan a ser ejemplares`);
+};
 $('#btn-titulo-bib').onclick = async () => {
   const t = $('#in-titulo-bib').value.trim().slice(0, 40);
   S.config = await api('setConfig', { tituloBib: t }); applyTitle(); toast(t ? 'Título cambiado' : 'Título restablecido: ' + DEFAULT_TITLE);

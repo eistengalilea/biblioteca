@@ -23,6 +23,10 @@ Pulsa 📷 (en la cabecera o junto al campo ISBN) y apunta al código de barras 
 - **📸 Hacer foto del código**: abre la cámara del sistema (enfoca sola) y lee la foto. Es lo más fiable en iPhone.
 - Sólo acepta un EAN-13 que empiece por 978 o 979 con el dígito de control correcto.
 
+## Ejemplares
+
+Un libro (un ISBN) es un solo registro. Si guardas un ISBN que ya existe, la app avisa y, si aceptas, suma un ejemplar a ese registro en vez de duplicarlo: la ficha muestra «N ejemplares de este libro» y el lomo, la portada y la lista llevan la marca ×N. Los registros repetidos de antes se pueden unir en 👤 Cuenta → «Unir libros repetidos».
+
 ## Catálogos portugueses y universitarios (Z39.50)
 
 Un navegador no puede hablar Z39.50 (es un protocolo TCP, no web) y los catálogos de la BNP no permiten consultas desde otras webs. Por eso hay una pequeña **función de Supabase** que hace de puente: [`supabase/functions/catalogos/index.ts`](supabase/functions/catalogos/index.ts).
