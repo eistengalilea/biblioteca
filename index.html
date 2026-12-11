@@ -2208,7 +2208,7 @@ async function enrichGame(r) {
     const w = j && j.parse && j.parse.wikitext && j.parse.wikitext['*']; if (!w) continue;
     const i = w.search(/\{\{\s*(Infobox|Ficha)/i); if (i < 0) continue; const box = w.slice(i);
     const pl = wpRange(wpClean(wpField(box, ['players', 'jugadores'])), 'p'), du = wpClean(wpField(box, ['playing_time', 'duración_del_juego', 'duración', 'duracion', 'tiempo_de_juego']));
-    const dm = wpRange(du.replace(/(\d+(?:[.,]\d+)?)\s*(?:h\b|hours?|horas?)/gi, (_, x) => Math.round(parseFloat(x.replace(',', '.')) * 60)), 'm');
+    const dm = wpRange(du.replace(/(\d+(?:[.,]\d+)?)\s*(?:[–—-]|to|a|hasta)\s*(\d+(?:[.,]\d+)?)\s*(?:h\b|hours?|horas?)/gi, (_, x, y) => Math.round(parseFloat(x.replace(',', '.')) * 60) + '-' + Math.round(parseFloat(y.replace(',', '.')) * 60)).replace(/(\d+(?:[.,]\d+)?)\s*(?:h\b|hours?|horas?)/gi, (_, x) => Math.round(parseFloat(x.replace(',', '.')) * 60)), 'm');
     const ag = (wpClean(wpField(box, ['ages', 'age', 'age_range', 'edades', 'edad'])).match(/\d+/) || [])[0];
     const au = wpClean(wpField(box, ['designer', 'designers', 'autor', 'autores', 'diseñador'])), ed = wpClean(wpField(box, ['publisher', 'publishers', 'editor', 'editorial', 'distribuidora'])).split(/;|\(/)[0].trim();
     const im = wpClean(wpField(box, ['image', 'imagen']));
