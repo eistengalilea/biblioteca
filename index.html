@@ -2301,12 +2301,14 @@ const NOISE = /^(?:\d+[-–+]?\d*\s*(?:jugadores|players|joueurs|spieler|giocato
 function titleCandidates(runs, H) {
   const all = [];
   runs.forEach(({ data, yoff, hscale }) => (data.lines || []).forEach(l => {
-    const words = (l.words || []).filter(w => w.confidence > 55 && /[\p{L}\p{N}]/u.test(w.text));
+    let words = (l.words || []).filter(w => w.confidence > 55 && /[\p{L}\p{N}]/u.test(w.text) && !/^(www|http|https)\b|\.(com|es|de|fr|net|org)$/i.test(w.text));
+    while (words.length > 1 && words[0].text.replace(/[^\p{L}\p{N}]/gu, '').length < 2) words.shift();     // ruido suelto al principio y al final
+    while (words.length > 1 && words[words.length - 1].text.replace(/[^\p{L}\p{N}]/gu, '').length < 2) words.pop();
     const t = words.map(w => w.text).join(' ').replace(/[^\p{L}\p{N}'&:!?. -]+/gu, ' ').replace(/\s+/g, ' ').trim();
     const letters = t.replace(/[^\p{L}]/gu, '').length; if (letters < 3 || t.length > 60 || NOISE.test(t)) return;
     const h = (l.bbox.y1 - l.bbox.y0) / hscale, top = (l.bbox.y0 / hscale + yoff) / H;
     const conf = words.reduce((s, w) => s + w.confidence, 0) / Math.max(1, words.length);
-    all.push({ t, score: h * (conf / 100) * (1 + (top < .45 ? .35 : 0)) * (words.length <= 5 ? 1.15 : .8) * Math.min(1, letters / 5), top });
+    all.push({ t, score: h * (conf / 100) * (1 + (top < .45 ? .35 : 0)) * (top > .82 ? .3 : 1) * (words.length <= 5 ? 1.15 : .8) * Math.min(1, letters / 5), top });
   }));
   const best = new Map();
   all.forEach(c => { const k = norm(c.t).replace(/[^a-z0-9]/g, ''); if (k.length < 3) return; const p = best.get(k); if (!p || c.score > p.score) best.set(k, c); else p.score += c.score * .3; });
@@ -2315,25 +2317,48 @@ function titleCandidates(runs, H) {
   if (list.length > 1 && Math.abs(list[0].top - list[1].top) < .12 && list[0].t.length + list[1].t.length < 40) out.splice(1, 0, [list[0], list[1]].sort((a, b) => a.top - b.top).map(c => c.t).join(' '));   // título en dos líneas
   return [...new Set(out)].slice(0, 6);
 }
+/* Parecido entre dos textos (coeficiente de Dice sobre pares de letras, con bonificación si uno empieza por el otro) */
+function textSim(a, b) {
+  a = norm(a).replace(/[^a-z0-9]/g, ''); b = norm(b).replace(/[^a-z0-9]/g, ''); if (!a || !b) return 0;
+  if (a === b) return 1; if (b.startsWith(a) && a.length >= 4) return .9;
+  const bg = t => { const m = new Map(); for (let i = 0; i < t.length - 1; i++) { const k = t.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const A = bg(a), B = bg(b); let n = 0; A.forEach((v, k) => n += Math.min(v, B.get(k) || 0));
+  return 2 * n / Math.max(1, a.length - 1 + b.length - 1);
+}
+/* Comprueba en internet cada texto leído: se queda primero con el que se parece a un juego conocido */
+async function rankByWeb(cands, tipo, onStatus) {
+  const top = cands.slice(0, 5), scored = [];
+  for (let i = 0; i < top.length; i += 2) {
+    await Promise.all(top.slice(i, i + 2).map(async (c, k) => {
+      onStatus && onStatus(`Comprobando «${c}» en internet…`);
+      const res = await (tipo === 'vinilo' ? vinylSearch(c) : gameSearch(c)).catch(() => []);
+      const best = res.reduce((m, r) => Math.max(m, textSim(c, r.titulo)), 0);
+      scored.push({ c, best, n: res.length, order: i + k });
+    }));
+  }
+  scored.sort((a, b) => (b.best >= .7 ? 1 : 0) - (a.best >= .7 ? 1 : 0) || (b.best - a.best) * (Math.abs(b.best - a.best) > .08 ? 1 : 0) || a.order - b.order);
+  return { list: scored.map(x => x.c).concat(cands.slice(5)), matched: scored[0] && scored[0].best >= .7 };
+}
 async function readCoverPhoto(file, onStatus) {
   const bmp = await photoBitmap(file);
   PHOTO.data = scaledCanvas(bmp, 420).toDataURL('image/jpeg', 0.72);
   onStatus('Cargando el lector de texto (la primera vez descarga los idiomas)…');
   let step = 0; const passes = [
     { mode: 'norm' }, { mode: 'norm', invert: true }, { mode: 'local' }, { mode: 'local', invert: true },
-    { mode: 'norm', crop: [0, 0, 1, .5], max: 1800 }, { mode: 'local', crop: [0, 0, 1, .5], max: 1800 }
+    { mode: 'norm', crop: [0, 0, 1, .5], max: 1800, psm: '6' }, { mode: 'local', crop: [0, 0, 1, .5], max: 1800, psm: '6' },
+    { mode: 'norm', max: 900 }, { mode: 'norm', crop: [0, .2, 1, .45], max: 1500, psm: '6' }, { mode: 'norm', invert: true, max: 900 }
   ];
   const w = await ocrWorker(null), runs = [];
   try { await w.setParameters({ tessedit_pageseg_mode: '11', preserve_interword_spaces: '1' }); } catch (e) {}
   for (const p of passes) {
     step++; w.__cb = f => onStatus(`Leyendo el texto de la portada con distintas tipografías… ${Math.round(100 * (step - 1 + f) / passes.length)}%`);
     try {
+      try { await w.setParameters({ tessedit_pageseg_mode: p.psm || '11' }); } catch (e) {}
       const c = ocrCanvas(bmp, p), r = await w.recognize(c);
       runs.push({ data: r.data, yoff: (p.crop ? p.crop[1] : 0) * bmp.height * (c.height / (bmp.height * (p.crop ? p.crop[3] : 1))), hscale: 1 });
       // normaliza al tamaño de la foto original: alturas y posiciones relativas a la imagen preparada
       const last = runs[runs.length - 1]; last.hscale = c.height / (bmp.height * (p.crop ? p.crop[3] : 1)); last.yoff = (p.crop ? p.crop[1] : 0) * bmp.height;
     } catch (e) {}
-    if (runs.length >= 2 && titleCandidates(runs, bmp.height)[0] && step >= 2 && (runs[runs.length - 1].data.confidence || 0) > 82) break;
   }
   return titleCandidates(runs, bmp.height);
 }
@@ -2819,9 +2844,10 @@ $('#in-photo').onchange = async e => {
     let cands;
     cands = await readCoverPhoto(file, st);
     if (!cands.length) { st('No consigo leer el título en la foto. Escríbelo arriba y pulsa Buscar (la foto puede quedarse como portada).'); return; }
-    st('He leído esto en la portada. Toca otra línea si no es el título:');
+    const rk = await rankByWeb(cands, formTipo(), st); cands = rk.list;
+    st(rk.matched ? 'He leído la portada y este es el que más se parece a un juego conocido. Toca otra línea si no es:' : 'He leído esto en la portada, pero no coincide claramente con ningún juego conocido. Toca la línea que sea el título o escríbelo arriba:');
     $('#photo-chips').innerHTML = cands.map((c, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-q="${esc(c)}">${esc(c)}</button>`).join('');
-    $('#in-ext').value = cands.slice(0, cands[0].length < 6 && cands[1] ? 2 : 1).join(' ');
+    $('#in-ext').value = cands[0];
     $('#btn-ext').click();
   } catch (err) { st('No se pudo leer la foto (' + (err.message || err) + '). Puedes escribir el nombre y usar la foto como portada.'); }
 };
