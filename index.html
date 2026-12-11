@@ -240,6 +240,162 @@
     .c-slide { grid-template-columns: 96px 1fr; gap: 14px; padding: 36px 46px 32px; } .c-cover { width: 96px; } .c-info .c-desc { display: none; }
     .shelf { --row: 160px; padding-left: 8px; padding-right: 8px; } .spine { --h: 130px !important; } .facing { height: 125px; }
   }
+  /* ===== Secciones: Inicio · Biblioteca · Vinilos · Juegos · Compras ===== */
+  .ico { width: 1.15em; height: 1.15em; vertical-align: -.2em; flex: none; }
+  .brand { cursor: pointer; }
+  .secbar { max-width: 1200px; margin: 0 auto; padding: 0 16px 10px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .secbar::-webkit-scrollbar { display: none; }
+  .secbar button { flex: none; display: inline-flex; gap: 7px; align-items: center; border: 1px solid rgba(242,238,231,.2); background: transparent; color: var(--gray); padding: 5px 14px 5px 11px; border-radius: 999px; cursor: pointer; font-size: 14px; transition: background .2s, color .2s; }
+  .secbar button:hover { color: var(--cream); border-color: var(--gold); }
+  .secbar button.on { background: var(--cream); color: var(--ink); border-color: var(--cream); font-weight: 700; }
+  .secbar button b { font-size: 11px; font-weight: 700; opacity: .6; }
+  body.sec-home .secbar { display: none; }
+  body:not(.sec-libro) header nav { display: none; }
+  .form [hidden], .view [hidden] { display: none !important; }
+  .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 14px; flex-wrap: wrap; }
+  .sec-head h2 { font-size: clamp(24px, 3.4vw, 32px); } .sec-head p { margin: 2px 0 0; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .enter .tile, .enter .rec, .enter .box, .enter .wcard { animation: rise .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(min(var(--i, 0), 12) * 35ms); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  /* Inicio */
+  .home-hero { margin: 22px 0 22px; }
+  .home-hero h2 { font-size: clamp(28px, 4.4vw, 42px); line-height: 1.1; }
+  .home-hero p { color: var(--slate); margin: 6px 0 0; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .tile { --fg: var(--cream); --sub: var(--gray); position: relative; isolation: isolate; border: 0; text-align: left; cursor: pointer; border-radius: 18px; padding: 20px 22px; min-height: 230px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; overflow: hidden; color: var(--fg); box-shadow: var(--shadow); transition: transform .3s cubic-bezier(.2,.7,.2,1), box-shadow .3s; }
+  .tile:hover, .tile:focus-visible { transform: translateY(-4px); box-shadow: 0 20px 44px rgba(28,31,36,.25); outline: none; }
+  .tile:focus-visible { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--gold); }
+  .tile h3 { font-size: clamp(22px, 2.6vw, 28px); color: var(--fg); display: flex; align-items: center; gap: 10px; }
+  .tile .t-sub { color: var(--sub); font-size: 14px; }
+  .tile .t-go { position: absolute; right: 20px; bottom: 20px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid currentColor; display: grid; place-items: center; opacity: .5; transition: transform .3s, opacity .3s; }
+  .tile:hover .t-go, .tile:focus-visible .t-go { transform: translateX(4px); opacity: 1; }
+  .tile .t-art { position: absolute; left: 22px; right: 22px; top: 18px; height: 120px; display: flex; align-items: flex-end; pointer-events: none; z-index: -1; }
+  .t-libro { background: var(--ink); } .t-vinilo { background: var(--slate); }
+  .t-juego { background: var(--gold); --fg: var(--ink); --sub: rgba(28,31,36,.72); }
+  .t-compra { background: var(--paper); --fg: var(--ink); --sub: var(--slate); outline: 1.5px dashed var(--gold); outline-offset: -8px; }
+  /* arte de las tarjetas */
+  .art-books { gap: 3px; border-bottom: 5px solid rgba(242,238,231,.18); padding: 0 6px; }
+  .art-books i { width: var(--w); height: var(--h); background: var(--c); border-radius: 2px 2px 0 0; box-shadow: inset 2px 0 0 rgba(255,255,255,.14), inset -3px 0 4px rgba(0,0,0,.25); transition: transform .35s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d); }
+  .tile:hover .art-books i, .tile:focus-visible .art-books i { transform: translateY(-8px); }
+  .art-discs { gap: 0; }
+  .art-discs .ad { position: relative; width: 100px; height: 100px; flex: none; margin-right: -38px; }
+  .art-discs .ad:nth-child(2) { transform: translateY(-6px); } .art-discs .ad:nth-child(3) { transform: translateY(-12px); }
+  .art-discs .ad b { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; background: linear-gradient(150deg, var(--c), var(--ink)); box-shadow: 0 8px 18px rgba(0,0,0,.35); z-index: 1; }
+  .art-discs .ad b img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .art-discs .ad:last-child i { transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .tile:hover .art-discs .ad:last-child i, .tile:focus-visible .art-discs .ad:last-child i { transform: translateX(62%) rotate(200deg); }
+  .art-boxes .ab { position: relative; width: 92px; aspect-ratio: 1; margin-right: -22px; border-radius: 3px; overflow: hidden; background: linear-gradient(150deg, var(--c), var(--ink)); box-shadow: 1px 1px 0 var(--e), 2px 2px 0 var(--e), 3px 3px 0 var(--e), 4px 4px 0 var(--e), 5px 5px 0 var(--e), 10px 12px 18px rgba(0,0,0,.25); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+  .art-boxes .ab img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .art-boxes .ab:nth-child(1) { transform: rotate(-6deg); } .art-boxes .ab:nth-child(2) { transform: translateY(-8px) rotate(3deg); z-index: 1; } .art-boxes .ab:nth-child(3) { transform: translateY(-2px) rotate(-2deg); z-index: 2; }
+  .tile:hover .art-boxes .ab:nth-child(3), .tile:focus-visible .art-boxes .ab:nth-child(3) { transform: translateY(-14px) rotate(-8deg); }
+  .tile .art-wish { justify-content: space-between; align-items: flex-start; }
+  .art-wish .tag { font: 600 clamp(26px, 3.4vw, 36px)/1 var(--serif); color: var(--ink); transform-origin: 0 0; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+  .art-wish .tag small { display: block; font: 700 11px/1.6 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+  .tile:hover .art-wish .tag { transform: rotate(-3deg); }
+  .art-wish .wm { display: flex; } .art-wish .wm b { width: 46px; height: 64px; border-radius: 3px; border: 1.5px dashed var(--gold); margin-left: -12px; overflow: hidden; background: var(--cream); box-shadow: 0 4px 10px rgba(28,31,36,.12); }
+  .art-wish .wm b.sq { height: 46px; align-self: flex-end; } .art-wish .wm b img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .9; }
+  /* Disco de vinilo (se usa en el cajón y en la portada de inicio) */
+  .disc, .art-discs i { position: absolute; border-radius: 50%; background:
+      radial-gradient(circle, var(--cream) 0 2.2%, var(--lab, var(--gold)) 2.6% 17%, #0d0d0d 17.6% 19%, transparent 19.5%),
+      repeating-radial-gradient(circle, #141414 0 1.4px, #222 1.6px 3px); box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+  .disc::after, .art-discs i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 20deg, transparent 0 18%, rgba(255,255,255,.13) 24%, transparent 30% 68%, rgba(255,255,255,.09) 74%, transparent 80%); }
+  .art-discs i { inset: 4%; z-index: 0; }
+  /* Vinilos: cajón de discos */
+  .crate-flow { --s: 160px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 30px 26px; padding-right: 40px; }
+  .divcard { flex: none; width: 44px; height: var(--s); border-radius: 10px 10px 3px 3px; background: var(--ink); color: var(--gold); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0 10px; box-shadow: var(--shadow); position: relative; }
+  .divcard::after { content: ""; position: absolute; left: 50%; bottom: 10px; width: 1px; top: 46px; background: rgba(199,156,90,.35); }
+  .divcard b { font: 600 22px/1 var(--serif); } .divcard span { font-size: 11px; color: var(--gray); font-weight: 700; }
+  .divcard.long b { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 15px; max-height: calc(var(--s) - 46px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; order: 2; }
+  .divcard.long::after { display: none; } .divcard.long span { order: 1; }
+  .pair { display: flex; gap: inherit; column-gap: 26px; flex: none; align-items: flex-start; }
+  .crate { margin-bottom: 18px; }
+  .crate-h { display: flex; align-items: flex-end; gap: 10px; }
+  .crate-h .divider { font: 600 17px/1 var(--serif); background: var(--ink); color: var(--gold); padding: 8px 14px 9px; border-radius: 10px 10px 0 0; min-width: 44px; text-align: center; }
+  .crate-h span { color: var(--slate); font-size: 13px; padding-bottom: 6px; }
+  .crate-row { display: flex; gap: 22px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 16px 70px 14px 16px; border-top: 2px solid var(--ink); background: linear-gradient(to bottom, rgba(154,163,173,.14), transparent 70%); scrollbar-width: thin; }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 26px; padding-right: 30px; }
+  .rec { --s: 160px; position: relative; flex: none; width: var(--s); border: 0; background: none; padding: 0; cursor: pointer; text-align: left; scroll-snap-align: start; color: inherit; }
+  .rec-grid .rec { width: auto; }
+  .rec .disc { top: 3%; left: 3%; width: 94%; aspect-ratio: 1; z-index: 1; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .rec .sl { position: relative; z-index: 2; display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; overflow: hidden; background: linear-gradient(150deg, var(--c1, var(--slate)), var(--ink)); box-shadow: 0 8px 18px rgba(28,31,36,.3); }
+  .rec .sl img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rec .sl .ph, .box .bf .ph, .wth .ph { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 10px; font: 600 14px/1.2 var(--serif); color: var(--c2, var(--cream)); }
+  .rec .sl .ph small, .box .bf .ph small { font: 400 12px/1.3 var(--sans); opacity: .8; margin-top: 4px; }
+  .rec:hover, .rec:focus-visible { z-index: 3; outline: none; }
+  .rec:hover .disc, .rec:focus-visible .disc { transform: translateX(42%) rotate(180deg); }
+  .rec:focus-visible .sl { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .rec .rt, .box .bt { display: block; margin-top: 9px; font-weight: 700; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rec .ra { display: block; color: var(--slate); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rec .rm { display: block; color: var(--gray); font-size: 11px; letter-spacing: .03em; margin-top: 2px; }
+  .rec .cp, .box .cp { position: absolute; top: 6px; right: 6px; z-index: 3; background: var(--gold); color: var(--ink); font-weight: 700; font-size: 11px; border-radius: 9px; padding: 1px 7px; }
+  .rec .lentb, .box .lentb { position: absolute; left: 6px; bottom: 6px; z-index: 3; background: var(--slate); color: var(--cream); font-size: 11px; font-weight: 700; border-radius: 9px; padding: 1px 8px; }
+  /* Juegos: cajas en baldas */
+  .gshelf-block { margin-bottom: 26px; }
+  .gshelf { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 26px 24px; padding: 18px 20px 0; border-bottom: 12px solid var(--slate); border-radius: 0 0 2px 2px; background: linear-gradient(to bottom, transparent 40%, rgba(154,163,173,.16)); box-shadow: 0 6px 0 rgba(28,31,36,.12); }
+  .box { --w: 130px; --ar: 1; position: relative; width: var(--w); border: 0; background: none; padding: 0 0 12px; cursor: pointer; text-align: left; color: inherit; }
+  .box .bf { position: relative; display: block; width: 100%; aspect-ratio: var(--ar); border-radius: 3px; overflow: hidden; background: linear-gradient(150deg, var(--c1, var(--slate)), var(--ink));
+    box-shadow: 1px 1px 0 var(--e), 2px 2px 0 var(--e), 3px 3px 0 var(--e), 4px 4px 0 var(--e), 5px 5px 0 var(--e), 6px 6px 0 var(--e), 12px 14px 18px rgba(28,31,36,.28); transition: transform .35s cubic-bezier(.2,.7,.2,1), box-shadow .35s; }
+  .box .bf img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .box:hover .bf, .box:focus-visible .bf { transform: translate(-3px, -8px) rotate(-1.5deg); }
+  .box:focus-visible { outline: none; } .box:focus-visible .bf { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .box .bm { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--slate); margin-top: 3px; }
+  .box .bm span { display: inline-flex; gap: 3px; align-items: center; white-space: nowrap; }
+  /* Futuras compras */
+  .wsum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .wsum div { background: var(--paper); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .wsum b { display: block; font: 600 24px/1.1 var(--serif); } .wsum span { color: var(--slate); font-size: 13px; }
+  .wgroup { margin-bottom: 22px; }
+  .wgroup-h { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .wgroup-h h3 { font-size: 18px; } .wgroup-h span { color: var(--slate); font-size: 13px; margin-left: auto; }
+  .pdot { width: 10px; height: 10px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 25%, transparent); flex: none; }
+  .prio-Alta { --pc: var(--gold); } .prio-Media { --pc: var(--slate); } .prio-Baja { --pc: var(--gray); }
+  .wlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .wcard { display: grid; grid-template-columns: 62px 1fr auto; gap: 14px; align-items: center; background: var(--paper); border-radius: 14px; padding: 12px 14px 12px 12px; box-shadow: var(--shadow); border-left: 4px solid var(--pc); cursor: pointer; transition: transform .35s cubic-bezier(.2,.7,.2,1), opacity .35s; }
+  .wcard:hover { transform: translateY(-2px); }
+  .wcard.gone { transform: translateX(60px) scale(.96); opacity: 0; }
+  .wth { position: relative; width: 62px; aspect-ratio: 2/3; border-radius: 4px; overflow: hidden; background: linear-gradient(150deg, var(--c1, var(--slate)), var(--ink)); }
+  .wth.sq { aspect-ratio: 1; } .wth img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .wth .ph { font-size: 10px; padding: 4px; }
+  .wk { display: flex; align-items: center; gap: 5px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+  .wt { font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .wa { color: var(--slate); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wshop { font-size: 12px; color: var(--slate); display: inline-flex; gap: 4px; align-items: center; margin-top: 2px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wshop:hover { color: var(--gold); }
+  .wact { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .wact .price { font: 600 19px/1 var(--serif); white-space: nowrap; }
+  .btn-bought { background: var(--ink); color: var(--cream); border-color: var(--ink); font-weight: 700; white-space: nowrap; }
+  .btn-bought:hover { background: var(--gold); color: var(--ink); }
+  .wish-box { border-left: 4px solid var(--pc); background: var(--tint); border-radius: 8px; padding: 10px 12px; margin-top: 10px; font-size: 14px; display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; }
+  .tracks { margin: 10px 0 0; padding: 10px 12px; background: var(--tint-2); border-radius: 8px; font-size: 13px; list-style: none; columns: 2 220px; column-gap: 22px; }
+  .tracks li { break-inside: avoid; padding: 1px 0; }
+  .detail .cover.sq { aspect-ratio: 1; }
+  /* Selector previo al añadir */
+  #dlg-new { width: min(520px, 94vw); }
+  .pick-type { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pick-type button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper); cursor: pointer; font-weight: 700; transition: border-color .2s, background .2s, transform .2s; }
+  .pick-type button .ico { width: 30px; height: 30px; color: var(--slate); }
+  .pick-type button:hover { border-color: var(--gold); }
+  .pick-type button[aria-checked="true"] { border-color: var(--ink); background: var(--ink); color: var(--cream); } .pick-type button[aria-checked="true"] .ico { color: var(--gold); }
+  .pick-q { margin: 18px 0 10px; font-family: var(--serif); font-size: 17px; }
+  .pick-own { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pick-own button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; padding: 14px; border-radius: 14px; cursor: pointer; border: 1.5px solid var(--line); background: var(--paper); transition: border-color .2s, transform .2s; }
+  .pick-own button:hover, .pick-own button:focus-visible { border-color: var(--gold); transform: translateY(-2px); outline: none; }
+  .pick-own button b { font-size: 16px; display: flex; gap: 8px; align-items: center; } .pick-own button span { font-size: 13px; color: var(--slate); }
+  .pick-own button.pref { border-color: var(--gold); box-shadow: 0 0 0 3px var(--tint); }
+  .type-row { grid-column: span 6; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 2px; }
+  .type-row .seg button { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; padding: 6px 11px; }
+  @media (max-width: 640px) {
+    .tiles { gap: 10px; } .tile { min-height: 178px; padding: 14px; border-radius: 14px; } .tile h3 { font-size: 20px; } .tile .t-art { left: 14px; right: 14px; top: 14px; height: 82px; }
+    .tile .t-go { display: none; } .tile .t-sub { font-size: 12px; line-height: 1.35; }
+    .art-books { transform: scale(.72); transform-origin: left bottom; width: 139%; }
+    .art-discs .ad { width: 66px; height: 66px; margin-right: -26px; } .art-boxes .ab { width: 58px; margin-right: -14px; }
+    .art-wish .wm { display: none; } .art-wish .tag { font-size: 22px; }
+    .pair { column-gap: 14px; } .art-wish .tag { font-size: 20px; }
+    header { position: static; }
+    .rec, .crate-flow { --s: 116px; } .crate-flow { gap: 24px 14px; padding-right: 10px; } .divcard { width: 32px; } .crate-row { gap: 16px; padding-right: 50px; } .rec-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 22px 18px; }
+    .box { --w: 104px !important; } .gshelf { gap: 20px 18px; padding: 14px 12px 0; }
+    .wlist { grid-template-columns: 1fr; } .wcard { grid-template-columns: 52px 1fr auto; gap: 10px; } .wth { width: 52px; }
+    .pick-own { grid-template-columns: 1fr; }
+  }
   @media print {
     body > *:not(#print-area) { display: none !important; }
     #print-area { display: grid !important; grid-template-columns: repeat(auto-fill, 3.2cm); gap: 4mm; padding: 0; }
@@ -288,15 +444,66 @@
       <button data-view="stats">Estadísticas</button>
     </nav>
     <button class="btn" id="sync-pill" title="Sincronización">☁</button>
-    <button class="btn" id="btn-data" title="Cuenta, sincronización y copias de seguridad">👤 Cuenta</button>
-    <button class="btn" id="btn-quickscan" title="Escanear ISBN con la cámara">📷</button>
-    <button class="btn primary" id="btn-add">+ Añadir libro</button>
+    <button class="btn" id="btn-data" title="Cuenta, sincronización y copias de seguridad">👤<span class="hide-sm"> Cuenta</span></button>
+    <button class="btn" id="btn-quickscan" title="Escanear un código de barras con la cámara">📷</button>
+    <button class="btn primary" id="btn-add">+ Añadir</button>
+  </div>
+  <div class="secbar" role="navigation" aria-label="Secciones">
+    <button data-sec="home" data-ico="home">Inicio</button>
+    <button data-sec="libro" data-ico="book">Biblioteca <b id="n-libro"></b></button>
+    <button data-sec="vinilo" data-ico="disc">Vinilos <b id="n-vinilo"></b></button>
+    <button data-sec="juego" data-ico="die">Juegos <b id="n-juego"></b></button>
+    <button data-sec="compra" data-ico="bag">Futuras compras <b id="n-compra"></b></button>
   </div>
 </header>
 
 <main>
+  <!-- INICIO: elegir estantería -->
+  <section class="view on" id="view-home">
+    <div class="home-hero"><h2>¿Qué estantería quieres ver?</h2><p id="home-sum"></p></div>
+    <div class="tiles" id="home-tiles"></div>
+  </section>
+
+  <!-- VINILOS -->
+  <section class="view" id="view-vinilos">
+    <div class="sec-head"><div><h2>Vinilos</h2><p class="muted" id="vin-sub"></p></div></div>
+    <div class="toolbar">
+      <input type="search" id="vq" placeholder="Buscar por artista, disco, sello, género, canción…" aria-label="Buscar vinilos">
+      <select id="v-sort" aria-label="Ordenar"><option value="autor">Artista A-Z</option><option value="recientes">Recientes</option><option value="titulo">Título A-Z</option><option value="anio">Año</option><option value="valoracion">Mejor valorados</option></select>
+      <select id="v-group" aria-label="Separadores"><option value="letra">Separadores A–Z</option><option value="genero">Por género</option><option value="formato">Por formato</option><option value="none">Todo junto</option></select>
+      <div class="seg" id="v-layout"><button data-l="crate" title="Cajón de discos">▤ Cajón</button><button data-l="grid" title="Portadas">▦ Portadas</button><button data-l="list" title="Lista">☰ Lista</button></div>
+    </div>
+    <div class="chips" id="v-chips"></div>
+    <div id="vin-list"></div>
+  </section>
+
+  <!-- JUEGOS -->
+  <section class="view" id="view-juegos">
+    <div class="sec-head"><div><h2>Juegos</h2><p class="muted" id="jue-sub"></p></div></div>
+    <div class="toolbar">
+      <input type="search" id="jq" placeholder="Buscar por nombre, autor, editorial, plataforma…" aria-label="Buscar juegos">
+      <select id="j-sort" aria-label="Ordenar"><option value="titulo">Nombre A-Z</option><option value="recientes">Recientes</option><option value="duracion">Más cortos primero</option><option value="valoracion">Mejor valorados</option><option value="anio">Año</option></select>
+      <select id="j-group" aria-label="Baldas"><option value="formato">Baldas por tipo</option><option value="plataforma">Baldas por plataforma</option><option value="genero">Baldas por género</option><option value="none">Una sola balda</option></select>
+      <div class="seg" id="j-layout"><button data-l="shelf" title="Estantería">▥ Estantería</button><button data-l="list" title="Lista">☰ Lista</button></div>
+    </div>
+    <div class="chips" id="j-chips"></div>
+    <div id="jue-list"></div>
+  </section>
+
+  <!-- FUTURAS COMPRAS -->
+  <section class="view" id="view-compras">
+    <div class="sec-head"><div><h2>Futuras compras</h2><p class="muted" id="com-sub"></p></div></div>
+    <div id="com-sum"></div>
+    <div class="toolbar">
+      <input type="search" id="cq" placeholder="Buscar en la lista…" aria-label="Buscar en futuras compras">
+      <select id="c-sort" aria-label="Ordenar"><option value="prioridad">Por prioridad</option><option value="precio">Precio: de menor a mayor</option><option value="recientes">Añadidos recientemente</option></select>
+    </div>
+    <div class="chips" id="c-chips"></div>
+    <div id="com-list"></div>
+  </section>
+
   <!-- CATÁLOGO (OPAC) -->
-  <section class="view on layout-shelf" id="view-catalogo">
+  <section class="view layout-shelf" id="view-catalogo">
     <div id="carousel"></div>
     <div class="toolbar">
       <input type="search" id="q" placeholder="Buscar por título, autor, ISBN, etiqueta, notas…">
@@ -347,13 +554,35 @@
   <div class="dlg-f" id="detail-actions"></div>
 </dialog>
 
+<!-- Diálogo: paso previo al añadir -->
+<dialog id="dlg-new" aria-labelledby="new-h">
+  <div class="dlg-h"><h2 style="font-size:18px" id="new-h">¿Qué vas a añadir?</h2><button type="button" class="x-close" data-close aria-label="Cerrar">×</button></div>
+  <div class="dlg-b">
+    <div class="pick-type" role="radiogroup" aria-label="Tipo de material">
+      <button type="button" role="radio" data-tipo="libro" data-ico="book">Libro</button>
+      <button type="button" role="radio" data-tipo="vinilo" data-ico="disc">Vinilo</button>
+      <button type="button" role="radio" data-tipo="juego" data-ico="die">Juego</button>
+    </div>
+    <p class="pick-q">¿Lo tienes o es una futura compra?</p>
+    <div class="pick-own">
+      <button type="button" data-compra=""><b data-ico="shelf">Lo tengo</b><span id="pick-own-t">Va a tu biblioteca</span></button>
+      <button type="button" data-compra="1"><b data-ico="bag">Futura compra</b><span>Va a la lista de futuras compras. Cuando lo compres, pulsa «✓ Comprado» y pasa solo a su estantería.</span></button>
+    </div>
+  </div>
+</dialog>
+
 <!-- Diálogo: alta / edición -->
 <dialog id="dlg-book">
   <form id="book-form" method="dialog">
     <div class="dlg-h"><h2 style="font-size:18px" id="book-form-title">Añadir libro</h2><button type="button" class="x-close" data-close>×</button></div>
     <div class="dlg-b">
       <div class="form">
-        <label class="s6">ISBN (rellena el resto automáticamente)
+        <div class="type-row">
+          <div class="seg" id="f-tipo" role="radiogroup" aria-label="Tipo"><button type="button" data-tipo="libro" data-ico="book">Libro</button><button type="button" data-tipo="vinilo" data-ico="disc">Vinilo</button><button type="button" data-tipo="juego" data-ico="die">Juego</button></div>
+          <div class="seg" id="f-compra" role="radiogroup" aria-label="Lo tengo o futura compra"><button type="button" data-compra="" data-ico="shelf">Lo tengo</button><button type="button" data-compra="1" data-ico="bag">Futura compra</button></div>
+          <input type="hidden" name="tipo"><input type="hidden" name="compra">
+        </div>
+        <label class="s6"><span data-l="code">ISBN (rellena el resto automáticamente)</span>
           <div class="isbn-row">
             <input name="isbn" id="in-isbn" placeholder="978…" inputmode="numeric" autocomplete="off">
             <button type="button" class="btn" id="btn-scan" title="Escanear el código de barras con la cámara">📷</button>
@@ -361,7 +590,7 @@
           </div>
           <div class="isbn-info" id="isbn-info"></div>
         </label>
-        <label class="s6">¿Sin ISBN? Busca por título o autor
+        <label class="s6"><span data-l="ext">¿Sin ISBN? Busca por título o autor</span>
           <div class="isbn-row">
             <input id="in-ext" placeholder="p. ej. Cien años de soledad García Márquez">
             <button type="button" class="btn" id="btn-ext">Buscar</button>
@@ -369,34 +598,39 @@
         </label>
         <div class="results" id="ext-results"></div>
 
-        <div class="section-t">Datos bibliográficos</div>
+        <div class="section-t" data-l="sec1">Datos bibliográficos</div>
         <label class="s6">Título *<input name="titulo" required></label>
-        <label class="s4">Autor/es (varios: sepáralos con ;)<input name="autor" list="dl-autor" placeholder="García Márquez, Gabriel"></label>
+        <label class="s4"><span data-l="autor">Autor/es (varios: sepáralos con ;)</span><input name="autor" list="dl-autor" placeholder="García Márquez, Gabriel"></label>
         <label class="s2">Año<input name="anio" inputmode="numeric"></label>
-        <label class="s2">Editorial<input name="editorial" list="dl-editorial"></label>
-        <label class="s2">Idioma<select name="idioma" id="sel-idioma"></select></label>
-        <label class="s2">Páginas<input name="paginas" type="number" min="0"></label>
-        <label class="s2">Ejemplares<input name="ejemplares" type="number" min="1" step="1" placeholder="1"></label>
-        <label class="s4">Género / materia (CDU)<select name="genero" id="sel-genero"></select></label>
-        <label class="s2">Formato
-          <select name="formato">
-            <option>Papel</option><option>Tapa dura</option><option>Bolsillo</option>
-            <option>Ebook</option><option>Audiolibro</option><option>Cómic</option><option>Otro</option>
-          </select>
+        <label class="s2"><span data-l="editorial">Editorial</span><input name="editorial" list="dl-editorial"></label>
+        <label class="s2" data-t="libro juego">Idioma<select name="idioma" id="sel-idioma"></select></label>
+        <label class="s2" data-t="libro">Páginas<input name="paginas" type="number" min="0"></label>
+        <label class="s2" data-own>Ejemplares<input name="ejemplares" type="number" min="1" step="1" placeholder="1"></label>
+        <label class="s4" data-t="libro">Género / materia (CDU)<select name="genero" id="sel-genero"></select></label>
+        <label class="s4" data-t="vinilo juego">Género / estilo<input name="generoTxt" list="dl-genero2" id="in-genero2"></label>
+        <label class="s2"><span data-l="formato">Formato</span><select name="formato" id="sel-formato"></select></label>
+        <label class="s2" data-t="vinilo">Velocidad<select name="rpm"><option value="">—</option><option value="33⅓">33⅓ rpm</option><option value="45">45 rpm</option><option value="78">78 rpm</option></select></label>
+        <label class="s2" data-t="vinilo" data-own>Estado del disco
+          <select name="condicion"><option value="">—</option><option>Precintado</option><option>Mint (M)</option><option>Near Mint (NM)</option><option>Very Good Plus (VG+)</option><option>Very Good (VG)</option><option>Good (G)</option><option>Fair / Poor</option></select>
         </label>
-        <label class="s2">Ubicación / estantería<input name="ubicacion" list="dl-ubic" placeholder="Salón, balda 2"></label>
-        <label class="s2">Público lector
+        <label class="s2" data-t="juego">Jugadores<input name="jugadores" placeholder="2-4" autocomplete="off"></label>
+        <label class="s2" data-t="juego">Duración<input name="duracion" placeholder="45 min" autocomplete="off"></label>
+        <label class="s2" data-t="juego">Edad<input name="edad" placeholder="10+" autocomplete="off"></label>
+        <label class="s2" data-t="juego" id="lbl-plat">Plataforma<input name="plataforma" list="dl-plat" placeholder="Switch, PS5, PC…"></label>
+        <label class="s2" data-own>Ubicación / estantería<input name="ubicacion" list="dl-ubic" placeholder="Salón, balda 2"></label>
+        <label class="s2" data-t="libro">Público lector
           <select name="publico">
             <option value="">—</option><option>Prelectores (0-5)</option><option>Primeros lectores (6-8)</option>
             <option>Lector autónomo (9-11)</option><option>Lector experto (12-14)</option><option>Juvenil (15-17)</option><option>Adulto (18+)</option>
           </select>
         </label>
-        <label class="s2">Signatura (tejuelo)
+        <label class="s2" data-t="libro" data-own>Signatura (tejuelo)
           <div class="isbn-row"><input name="signatura" placeholder="KIN it"><button type="button" class="btn small" id="btn-sig" title="Generar a partir del autor y el título">↻</button></div>
         </label>
         <label class="s4">Etiquetas (separadas por comas)<input name="etiquetas" placeholder="clásicos, regalo, club de lectura"></label>
-        <label class="s2">Procedencia<input name="procedencia" list="dl-proc" placeholder="Comprado, regalo…"></label>
+        <label class="s2" data-own>Procedencia<input name="procedencia" list="dl-proc" placeholder="Comprado, regalo…"></label>
         <label class="s6">URL de portada<input name="portada" placeholder="https://…"></label>
+        <label class="s6" data-t="vinilo">Lista de canciones (una por línea)<textarea name="pistas" rows="5" placeholder="A1. Primera canción (3:45)"></textarea></label>
         <div class="s6 ebook-box" id="ebook-box" hidden>
           <div class="section-t" style="margin-top:0">📱 Ebook: archivo o enlace</div>
           <label>Enlace de descarga<input name="enlace" inputmode="url" autocomplete="off" placeholder="https://… (tienda, Drive, Dropbox, biblioteca digital…)"></label>
@@ -410,23 +644,28 @@
           <p class="muted" style="font-size:12px;margin:4px 0 0">EPUB, PDF, MOBI, AZW3… hasta 50 MB. Se guarda en tu cuenta de forma privada: solo tú puedes descargarlo.</p>
         </div>
 
-        <div class="section-t">Mi lectura</div>
-        <label class="s2">Estado
+        <div class="section-t" data-wish>Futura compra</div>
+        <label class="s2" data-wish>Prioridad<select name="prioridad"><option>Alta</option><option>Media</option><option>Baja</option></select></label>
+        <label class="s2" data-wish>Precio aproximado (€)<input name="precio" inputmode="decimal" placeholder="24,90" autocomplete="off"></label>
+        <label class="s2" data-wish>Dónde comprarlo<input name="tienda" inputmode="url" placeholder="https://… (tienda)" autocomplete="off"></label>
+
+        <div class="section-t" data-l="sec2" data-own>Mi lectura</div>
+        <label class="s2" data-t="libro" data-own>Estado
           <select name="estado">
             <option>Pendiente</option><option>Leyendo</option><option>Leído</option>
             <option>Abandonado</option><option>Deseado</option>
           </select>
         </label>
-        <label class="s2">Empecé<input name="inicio" type="date"></label>
-        <label class="s2">Terminé<input name="fin" type="date"></label>
-        <label class="s2">Página actual<input name="progreso" type="number" min="0"></label>
-        <label class="s2">Valoración
+        <label class="s2" data-t="libro" data-own>Empecé<input name="inicio" type="date"></label>
+        <label class="s2" data-t="libro" data-own>Terminé<input name="fin" type="date"></label>
+        <label class="s2" data-t="libro" data-own>Página actual<input name="progreso" type="number" min="0"></label>
+        <label class="s2" data-own>Valoración
           <select name="valoracion">
             <option value="">—</option><option value="1">★</option><option value="2">★★</option>
             <option value="3">★★★</option><option value="4">★★★★</option><option value="5">★★★★★</option>
           </select>
         </label>
-        <label class="s6">Notas / reseña / citas<textarea name="notas" rows="4"></textarea></label>
+        <label class="s6"><span data-l="notas">Notas / reseña / citas</span><textarea name="notas" rows="4"></textarea></label>
         <input type="hidden" name="id">
       </div>
     </div>
@@ -440,7 +679,7 @@
 <!-- Diálogo: datos -->
 <!-- Diálogo: escáner de ISBN -->
 <dialog id="dlg-scan">
-  <div class="dlg-h"><h2 style="font-size:18px">Escanear ISBN</h2><button type="button" class="x-close" id="scan-close">×</button></div>
+  <div class="dlg-h"><h2 style="font-size:18px" id="scan-title">Escanear ISBN</h2><button type="button" class="x-close" id="scan-close">×</button></div>
   <div class="scan-view" id="scan-view">
     <video id="scan-video" playsinline muted autoplay></video>
     <div class="scan-frame"></div>
@@ -525,7 +764,7 @@
 </dialog>
 
 <datalist id="dl-autor"></datalist><datalist id="dl-editorial"></datalist><datalist id="dl-idioma"></datalist>
-<datalist id="dl-genero"></datalist><datalist id="dl-ubic"></datalist><datalist id="dl-proc"></datalist><datalist id="dl-persona"></datalist>
+<datalist id="dl-genero"></datalist><datalist id="dl-ubic"></datalist><datalist id="dl-proc"></datalist><datalist id="dl-persona"></datalist><datalist id="dl-genero2"></datalist><datalist id="dl-plat"></datalist>
 <div id="toast" popover="manual"></div>
 <div id="print-area"></div>
 <div id="spine-tip"></div>
@@ -587,7 +826,7 @@ const SUPABASE_URL = 'https://wuaxobiabnjmcparonmn.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_lcv4zdBavdM7kA7ILLgA2g_O1yYB-Ns';
 const CFG_KEY = 'miBiblioteca.server';
 const OLD_LS_KEY = 'miBiblioteca.v1';
-const BOOK_FIELDS = ['id','isbn','titulo','autor','editorial','anio','idioma','paginas','ejemplares','genero','signatura','publico','etiquetas','formato','ubicacion','portada','enlace','archivo','archivoNombre','archivoTam','color','color2','procedencia','estado','inicio','fin','valoracion','progreso','notas','creado','actualizado'];
+const BOOK_FIELDS = ['id','isbn','titulo','autor','editorial','anio','idioma','paginas','ejemplares','genero','signatura','publico','etiquetas','formato','ubicacion','portada','enlace','archivo','archivoNombre','archivoTam','color','color2','procedencia','estado','inicio','fin','valoracion','progreso','notas','tipo','compra','prioridad','precio','tienda','fechaCompra','rpm','condicion','pistas','plataforma','jugadores','duracion','edad','creado','actualizado'];
 const LOAN_FIELDS = ['id','libroId','persona','fechaPrestamo','fechaPrevista','fechaDevolucion','notas','creado','actualizado'];
 const emptyDB = () => ({ books: [], loans: [], config: { metaAnual: '12' }, deleted: {}, version: 2 });
 let DB = emptyDB();
@@ -1088,7 +1327,7 @@ async function queueCovers(force) {
       const ch = {};
       let url = b.portada;
       if (url) { try { await loadImg(url); } catch (e) { url = ''; } }
-      if (!url && b.isbn) { url = await findCover(b.isbn); if (url) { ch.portada = url; found++; } }
+      if (!url && b.isbn && tipoOf(b) === 'libro') { url = await findCover(b.isbn); if (url) { ch.portada = url; found++; } }
       if (url && (!b.color || ch.portada)) { const col = await coverColors(url); if (col) Object.assign(ch, col); }
       if (Object.keys(ch).length) { Object.assign(b, ch, { actualizado: b.actualizado }); changed++; }
       if (!url || !b.color) markTried(b.id);
@@ -1114,12 +1353,12 @@ function applyTitle() {
   $('#app-title').textContent = t; $('#auth-title').textContent = t; document.title = t;
   try { localStorage.setItem('miBiblioteca.titulo', t); } catch (e) {}
 }
-function renderAll() { applyTitle(); fillFilters(); renderCarousel(); renderCatalog(); renderLoans(); renderStats(); }
+function renderAll() { applyTitle(); fillFilters(); renderHome(); renderCarousel(); renderCatalog(); renderLoans(); renderStats(); renderVinilos(); renderJuegos(); renderCompras(); }
 
 /* ===== Filtros / datalists ===== */
-function uniq(field, split) {
+function uniq(field, split, list) {
   const set = new Set();
-  S.books.forEach(b => splitVals(b[field], split).forEach(v => v && set.add(v.trim())));
+  (list || S.books).forEach(b => splitVals(b[field], split).forEach(v => v && set.add(v.trim())));
   return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
 }
 function fillSelect(sel, values, label) {
@@ -1128,9 +1367,10 @@ function fillSelect(sel, values, label) {
   sel.value = values.includes(cur) ? cur : '';
 }
 function fillFilters() {
-  fillSelect($('#f-formato'), uniq('formato'), 'Todos los formatos');
-  fillSelect($('#f-genero'), uniq('genero', true), 'Todos los géneros');
-  fillSelect($('#f-ubic'), uniq('ubicacion'), 'Todas las ubicaciones');
+  const L = libBooks();
+  fillSelect($('#f-formato'), uniq('formato', false, L), 'Todos los formatos');
+  fillSelect($('#f-genero'), uniq('genero', true, L), 'Todos los géneros');
+  fillSelect($('#f-ubic'), uniq('ubicacion', false, L), 'Todas las ubicaciones');
   const dl = (id, vals) => $(id).innerHTML = vals.map(v => `<option value="${esc(v)}">`).join('');
   dl('#dl-autor', uniq('autor')); dl('#dl-editorial', uniq('editorial')); dl('#dl-idioma', uniq('idioma'));
   dl('#dl-genero', uniq('genero', true)); dl('#dl-ubic', uniq('ubicacion')); dl('#dl-proc', uniq('procedencia'));
@@ -1141,7 +1381,7 @@ function fillFilters() {
 function filtered() {
   const q = norm($('#q').value), fmt = $('#f-formato').value, gen = $('#f-genero').value, ub = $('#f-ubic').value;
   const words = q.split(/\s+/).filter(Boolean);
-  let list = S.books.filter(b => {
+  let list = libBooks().filter(b => {
     if (S.estado === 'Prestados') { if (!activeLoan(b.id)) return false; }
     else if (S.estado && b.estado !== S.estado) return false;
     if (fmt && b.formato !== fmt) return false;
@@ -1167,9 +1407,9 @@ function filtered() {
 }
 
 function renderChips() {
-  const count = e => S.books.filter(b => b.estado === e).length;
-  const lent = S.books.filter(b => activeLoan(b.id)).length;
-  const items = [['', 'Todos', S.books.length], ...ESTADOS.map(e => [e, e, count(e)]), ['Prestados', 'Prestados', lent]];
+  const L = libBooks(), count = e => L.filter(b => b.estado === e).length;
+  const lent = L.filter(b => activeLoan(b.id)).length;
+  const items = [['', 'Todos', L.length], ...ESTADOS.map(e => [e, e, count(e)]), ['Prestados', 'Prestados', lent]];
   $('#chips').innerHTML = items.map(([v, l, n]) => `<button class="chip ${S.estado === v ? 'on' : ''}" data-estado="${v}">${l}<b>${n}</b></button>`).join('');
 }
 
@@ -1177,8 +1417,8 @@ function renderCatalog() {
   renderChips();
   const list = filtered();
   const el = $('#catalog');
-  if (!S.books.length) {
-    el.innerHTML = `<div class="empty"><h2>Tu biblioteca está vacía</h2><p>Añade tu primer libro con su ISBN y los datos se rellenan solos.</p><button class="btn primary" onclick="openBookForm()">+ Añadir libro</button></div>`;
+  if (!libBooks().length) {
+    el.innerHTML = `<div class="empty"><h2>Tu biblioteca está vacía</h2><p>Añade tu primer libro con su ISBN y los datos se rellenan solos.</p><button class="btn primary" data-new="libro">+ Añadir libro</button></div>`;
     return;
   }
   if (!list.length) { el.innerHTML = `<div class="empty">No hay libros que coincidan con la búsqueda.</div>`; return; }
@@ -1264,7 +1504,7 @@ document.addEventListener('mousemove', e => { const tip = $('#spine-tip'); if (t
 const CAR = { i: 0, timer: null, ids: [] };
 function renderCarousel() {
   const el = $('#carousel');
-  const last = [...S.books].sort((a, b) => (b.creado || '').localeCompare(a.creado || '')).slice(0, 5);
+  const last = [...libBooks()].sort((a, b) => (b.creado || '').localeCompare(a.creado || '')).slice(0, 5);
   const ids = last.map(b => b.id + (b.actualizado || '') + (b.portada || '') + (b.color || '')).join();
   if (!last.length) { el.innerHTML = ''; stopCarousel(); return; }
   if (ids === CAR.ids) return; CAR.ids = ids;
@@ -1383,43 +1623,505 @@ function migrateCduIdioma() {
 }
 fillCduSelect($('#sel-genero')); fillIdiomaSelect($('#sel-idioma'));
 
+
+/* ===== Colecciones: libros, vinilos y juegos · futuras compras ===== */
+const TIPOS = {
+  libro: { n: 'libro', pl: 'libros', sec: 'Biblioteca', ico: 'book', donde: 'tu biblioteca' },
+  vinilo: { n: 'vinilo', pl: 'vinilos', sec: 'Vinilos', ico: 'disc', donde: 'tus vinilos' },
+  juego: { n: 'juego', pl: 'juegos', sec: 'Juegos', ico: 'die', donde: 'tus juegos' }
+};
+const tipoOf = b => (b && TIPOS[b.tipo]) ? b.tipo : 'libro';
+const isWish = b => !!b && b.compra === '1';
+const ownedOf = t => S.books.filter(b => !isWish(b) && tipoOf(b) === t);
+const libBooks = () => ownedOf('libro');
+const wishes = () => S.books.filter(isWish);
+const FORMATOS = {
+  libro: ['Papel', 'Tapa dura', 'Bolsillo', 'Ebook', 'Audiolibro', 'Cómic', 'Otro'],
+  vinilo: ['LP 12"', 'Doble LP', 'EP', 'Single 7"', '10"', 'Picture disc', 'Box set', 'CD', 'Casete', 'Otro'],
+  juego: ['Juego de mesa', 'Cartas', 'Rol', 'Puzle', 'Miniaturas', 'Videojuego', 'Otro']
+};
+const PRIORIDADES = ['Alta', 'Media', 'Baja'];
+const ICON = {
+  home: '<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v10h12V10"/>',
+  book: '<path d="M5 4.5h10.5A3.5 3.5 0 0 1 19 8v12H8.5A3.5 3.5 0 0 1 5 16.5z"/><path d="M5 16.5A3.5 3.5 0 0 1 8.5 13H19"/>',
+  disc: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 6.5a5.5 5.5 0 0 1 5.5 5.5"/>',
+  die: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
+  bag: '<path d="M5.5 8.5h13l-1.2 11.5H6.7z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
+  shelf: '<path d="M3 20h18"/><path d="M5 20V6h3v14M9.5 20V4h3v16"/><path d="m14.5 6.6 2.9-.8 3.6 13.4"/>',
+  users: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 13.5a5.5 5.5 0 0 1 3 5.5"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+};
+const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ''}</svg>`;
+const priceNum = v => { const n = parseFloat(String(v || '').replace(/[^\d,.-]/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+const money = v => { const n = priceNum(v); return n ? n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }) : ''; };
+const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const hasHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
+const themeOf = b => hasHex(b.color) ? [b.color, textOn(b.color), hasHex(b.color2) ? b.color2 : textOn(b.color)] : SPINE_THEMES[hash(b.titulo + b.autor) % SPINE_THEMES.length];
+const imgTag = (u, alt) => u ? `<img src="${esc(u)}" alt="${esc(alt || '')}" loading="lazy" onerror="this.remove()">` : '';
+const byRecent = (a, b) => (b.creado || '').localeCompare(a.creado || '');
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'enlace'; } };
+function parsePlayers(s) {
+  const m = String(s || '').match(/(\d+)(?:\s*(?:-|–|a|hasta)\s*(\d+))?\s*(\+)?/); if (!m) return null;
+  const a = +m[1], b = m[3] ? 99 : (m[2] ? +m[2] : a); return [Math.min(a, b), Math.max(a, b)];
+}
+const minutes = s => { const t = String(s || ''); const h = t.match(/(\d+(?:[.,]\d+)?)\s*h/i); const m = t.match(/(\d+)(?!\s*h)/); return h ? Math.round(parseFloat(h[1].replace(',', '.')) * 60) : m ? +m[1] : 0; };
+/* Las 12 cifras de un UPC/EAN o las 13 de un EAN: dígito de control (pesos 3,1,3… desde la derecha) */
+function gtinOk(d) {
+  if (!/^(\d{8}|\d{12}|\d{13})$/.test(d)) return false;
+  const a = d.split('').map(Number), c = a.pop(); let s = 0;
+  a.reverse().forEach((x, i) => s += x * (i % 2 ? 1 : 3)); return (10 - s % 10) % 10 === c;
+}
+const gtinName = d => d.length === 12 ? 'UPC-A' : d.length === 8 ? 'EAN-8' : 'EAN-13';
+
+/* --- Navegación por secciones --- */
+const SECS = { home: 'view-home', libro: null, vinilo: 'view-vinilos', juego: 'view-juegos', compra: 'view-compras' };
+S.section = 'home'; S.libView = 'catalogo';
+function goSection(sec, push) {
+  if (!(sec in SECS)) sec = 'home';
+  const changed = S.section !== sec; S.section = sec;
+  Object.keys(SECS).forEach(k => document.body.classList.toggle('sec-' + k, k === sec));
+  $$('.secbar [data-sec]').forEach(b => { b.classList.toggle('on', b.dataset.sec === sec); b.setAttribute('aria-current', b.dataset.sec === sec ? 'page' : 'false'); });
+  const id = SECS[sec] || 'view-' + S.libView;
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === id));
+  const onb = $(`.secbar [data-sec="${sec}"]`); if (onb && onb.scrollIntoView) onb.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  $('#btn-add').textContent = '+ Añadir' + ({ libro: ' libro', vinilo: ' vinilo', juego: ' juego' }[sec] || '');
+  if (push !== false && changed) history.pushState({ sec }, '', '#' + sec);
+  if (changed) {
+    const v = $('#' + id); v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
+    clearTimeout(goSection.t); goSection.t = setTimeout(() => v.classList.remove('enter'), 1200);
+    scrollTo({ top: 0 });
+  }
+}
+window.addEventListener('popstate', e => goSection((e.state && e.state.sec) || 'home', false));
+
+/* --- Inicio --- */
+function renderHome() {
+  const L = libBooks(), V = ownedOf('vinilo'), J = ownedOf('juego'), W = wishes();
+  const total = W.reduce((s, b) => s + priceNum(b.precio), 0);
+  const reading = L.filter(b => b.estado === 'Leyendo').length;
+  [['libro', L], ['vinilo', V], ['juego', J], ['compra', W]].forEach(([k, l]) => { const el = $('#n-' + k); if (el) el.textContent = l.length || ''; });
+  $('#home-sum').textContent = (L.length + V.length + J.length + W.length) ? [plural(L.length, 'libro', 'libros'), plural(V.length, 'vinilo', 'vinilos'), plural(J.length, 'juego', 'juegos'), plural(W.length, 'futura compra', 'futuras compras')].join(' · ') : 'Empieza por la estantería que quieras: cada una se llena con su botón «+ Añadir».';
+  const ph = ['#3A4452', '#9AA3AD', '#C79C5A', '#F2EEE7', '#2a2f37', '#1C1F24'];
+  const recentL = [...L].sort(byRecent).slice(0, 11);
+  const spines = (recentL.length ? recentL : Array.from({ length: 8 }, (_, i) => ({ id: 'p' + i, titulo: 'p' + i, autor: '', color: ph[i % ph.length] }))).map((b, i) => {
+    const { w, h } = spineSize(b); return `<i style="--c:${themeOf(b)[0]};--w:${Math.round(w * .5)}px;--h:${Math.round(h * .55)}px;--d:${i * 35}ms"></i>`;
+  }).join('');
+  const discs = [...V].sort(byRecent).slice(0, 3).reverse();
+  const discArt = (discs.length ? discs : [{ color: '#2a2f37' }, { color: '#9AA3AD' }, { color: '#C79C5A' }]).map(b => `<span class="ad"><i style="--lab:${hasHex(b.color2) ? b.color2 : 'var(--gold)'}"></i><b style="--c:${hasHex(b.color) ? b.color : '#3A4452'}">${imgTag(b.portada)}</b></span>`).join('');
+  const boxes = [...J].sort(byRecent).slice(0, 3).reverse();
+  const boxArt = (boxes.length ? boxes : [{ color: '#3A4452' }, { color: '#1C1F24' }, { color: '#F2EEE7' }]).map(b => { const c = hasHex(b.color) ? b.color : '#3A4452'; return `<span class="ab" style="--c:${c};--e:${shade(c, -.45)}">${imgTag(b.portada)}</span>`; }).join('');
+  const wm = W.slice().sort(byRecent).slice(0, 4).map(b => `<b class="${tipoOf(b) === 'libro' ? '' : 'sq'}">${imgTag(b.portada)}</b>`).join('');
+  const tile = (sec, cls, art, title, sub, aria) => `<button class="tile ${cls}" data-sec="${sec}" style="--i:${['libro', 'vinilo', 'juego', 'compra'].indexOf(sec)}" aria-label="${esc(aria)}"><span class="t-art ${art[0]}">${art[1]}</span><h3>${title}</h3><span class="t-sub">${sub}</span><span class="t-go">${ico('arrow')}</span></button>`;
+  $('#home-tiles').innerHTML = [
+    tile('libro', 't-libro', ['art-books', spines], 'Biblioteca', L.length ? plural(L.length, 'libro', 'libros') + (reading ? ` · ${reading} leyendo` : '') : 'Aún sin libros', 'Biblioteca: ' + plural(L.length, 'libro', 'libros')),
+    tile('vinilo', 't-vinilo', ['art-discs', discArt], 'Vinilos', V.length ? plural(V.length, 'disco', 'discos') + ` · ${new Set(V.map(b => b.autor).filter(Boolean)).size} artistas` : 'Aún sin discos', 'Vinilos: ' + plural(V.length, 'disco', 'discos')),
+    tile('juego', 't-juego', ['art-boxes', boxArt], 'Juegos', J.length ? plural(J.length, 'juego', 'juegos') : 'Aún sin juegos', 'Juegos: ' + plural(J.length, 'juego', 'juegos')),
+    tile('compra', 't-compra', ['art-wish', `<span class="tag"><small>Total estimado</small>${total ? money(total) : '—'}</span><span class="wm">${wm}</span>`], 'Futuras compras', W.length ? plural(W.length, 'pendiente', 'pendientes') + (W.filter(b => b.prioridad === 'Alta').length ? ` · ${W.filter(b => b.prioridad === 'Alta').length} con prioridad alta` : '') : 'Lista vacía', 'Futuras compras: ' + plural(W.length, 'artículo', 'artículos'))
+  ].join('');
+}
+
+/* --- Filtro común de vinilos y juegos --- */
+const COL = {
+  vinilo: { q: '#vq', sort: '#v-sort', group: '#v-group', seg: '#v-layout', chips: '#v-chips', out: '#vin-list', key: 'miBiblioteca.vin', chip: '', layout: 'crate' },
+  juego: { q: '#jq', sort: '#j-sort', group: '#j-group', seg: '#j-layout', chips: '#j-chips', out: '#jue-list', key: 'miBiblioteca.jue', chip: '', layout: 'shelf' }
+};
+const artistKey = a => norm(String(a || '').split(/\s*;\s*/)[0].replace(/^(the|los|las|el|la|les|le|os|as|die|der)\s+/i, ''));
+function colFiltered(t) {
+  const c = COL[t], words = norm($(c.q).value).split(/\s+/).filter(Boolean);
+  const list = ownedOf(t).filter(b => {
+    if (c.chip) {
+      if (t === 'vinilo' && b.formato !== c.chip) return false;
+      if (t === 'juego') { const p = parsePlayers(b.jugadores), n = c.chip === '6+' ? 6 : +c.chip; if (!p || (c.chip === '6+' ? p[1] < 6 : (n < p[0] || n > p[1]))) return false; }
+    }
+    if (!words.length) return true;
+    const hay = norm([b.titulo, b.autor, b.editorial, b.genero, b.etiquetas, b.notas, b.ubicacion, b.anio, b.isbn, b.formato, b.plataforma, b.pistas].join(' '));
+    return words.every(w => hay.includes(w));
+  });
+  const k = $(c.sort).value;
+  const cmp = {
+    autor: (a, b) => artistKey(a.autor || '~').localeCompare(artistKey(b.autor || '~'), 'es') || (+a.anio || 0) - (+b.anio || 0),
+    titulo: (a, b) => a.titulo.localeCompare(b.titulo, 'es'),
+    recientes: byRecent,
+    anio: (a, b) => (+b.anio || 0) - (+a.anio || 0),
+    valoracion: (a, b) => (+b.valoracion || 0) - (+a.valoracion || 0),
+    duracion: (a, b) => (minutes(a.duracion) || 999) - (minutes(b.duracion) || 999)
+  }[k] || byRecent;
+  return list.sort(cmp);
+}
+function groupBy(list, keyFn, order) {
+  const m = new Map(); list.forEach(b => { const k = keyFn(b); if (!m.has(k)) m.set(k, []); m.get(k).push(b); });
+  return [...m.entries()].sort((a, b) => order ? order(a[0], b[0]) : a[0].localeCompare(b[0], 'es', { numeric: true }));
+}
+function chipsHtml(items, cur) { return items.map(([v, l, n]) => `<button class="chip ${cur === v ? 'on' : ''}" data-chip="${esc(v)}" aria-pressed="${cur === v}">${l}${n !== undefined ? `<b>${n}</b>` : ''}</button>`).join(''); }
+function emptyCol(t, msg) {
+  return `<div class="empty"><h2>${msg}</h2><p>${t === 'vinilo' ? 'Escanea el código de barras o busca por artista y título: la portada, el sello y las canciones se rellenan solos.' : t === 'juego' ? 'Búscalo por su nombre y se rellenan el autor, los jugadores, la duración y la edad cuando estén disponibles.' : ''}</p><button class="btn primary" data-new="${t}">+ Añadir ${TIPOS[t].n}</button></div>`;
+}
+function setColLayout(t, l) {
+  const c = COL[t]; c.layout = l; localStorage.setItem(c.key + '.layout', l);
+  $$(c.seg + ' button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  $(c.group).hidden = !(l === 'crate' || l === 'shelf');
+  t === 'vinilo' ? renderVinilos() : renderJuegos();
+}
+
+/* --- Vinilos: cajón de discos con separadores --- */
+function letterOf(b) { const k = artistKey(b.autor).toUpperCase(); const ch = k[0] || '#'; return /\d/.test(ch) ? '0–9' : /[A-Z]/.test(ch) ? ch : '#'; }
+function recHtml(b, i) {
+  const [c1, c2, c3] = themeOf(b);
+  const meta = [b.formato, b.anio, (b.condicion || '').replace(/^.*\((.*)\)$/, '$1')].filter(Boolean).join(' · ');
+  return `<button class="rec" data-id="${b.id}" style="--i:${i}" aria-label="${esc(b.titulo)}, ${esc(b.autor || 'artista desconocido')}">
+    <span class="disc" style="--lab:${hasHex(b.color2) ? b.color2 : c3}"></span>
+    <span class="sl" style="--c1:${c1};--c2:${c2}"><span class="ph">${esc(b.titulo)}<small>${esc(b.autor)}</small></span>${imgTag(b.portada)}${copiesBadge(b)}${activeLoan(b.id) ? '<span class="lentb">Prestado</span>' : ''}</span>
+    <span class="rt">${esc(b.titulo)}</span><span class="ra">${esc(b.autor)}</span>${meta ? `<span class="rm">${esc(meta)}</span>` : ''}</button>`;
+}
+function renderVinilos() {
+  const c = COL.vinilo, all = ownedOf('vinilo'), out = $(c.out);
+  $('#vin-sub').textContent = all.length ? `${plural(all.length, 'disco', 'discos')} · ${plural(new Set(all.map(b => artistKey(b.autor)).filter(Boolean)).size, 'artista', 'artistas')}` : '';
+  const fm = {}; all.forEach(b => { if (b.formato) fm[b.formato] = (fm[b.formato] || 0) + 1; });
+  const fmts = FORMATOS.vinilo.filter(f => fm[f]).concat(Object.keys(fm).filter(f => !FORMATOS.vinilo.includes(f)));
+  if (c.chip && !fm[c.chip]) c.chip = '';
+  $(c.chips).innerHTML = fmts.length > 1 ? chipsHtml([['', 'Todos', all.length], ...fmts.map(f => [f, f, fm[f]])], c.chip) : '';
+  if (!all.length) { out.innerHTML = emptyCol('vinilo', 'Tu colección de vinilos está vacía'); return; }
+  const list = colFiltered('vinilo');
+  if (!list.length) { out.innerHTML = '<div class="empty">No hay discos que coincidan con la búsqueda.</div>'; return; }
+  if (c.layout === 'list') {
+    out.innerHTML = `<table><thead><tr><th></th><th>Disco</th><th>Artista</th><th class="hide-sm">Año</th><th class="hide-sm">Formato</th><th class="hide-sm">Sello</th><th class="hide-sm">Estado</th><th class="hide-sm">Valoración</th></tr></thead><tbody>${list.map(b => `<tr class="clickable" data-id="${b.id}"><td>${b.portada ? `<img class="list-cover" style="height:40px;width:40px" src="${esc(b.portada)}" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}</td><td><b>${esc(b.titulo)}</b>${copies(b) > 1 ? ` <span class="muted">(×${copies(b)})</span>` : ''}</td><td>${esc(b.autor)}</td><td class="hide-sm">${esc(b.anio)}</td><td class="hide-sm">${esc(b.formato)}</td><td class="hide-sm">${esc(b.editorial)}</td><td class="hide-sm">${esc(b.condicion)}</td><td class="hide-sm stars">${stars(b.valoracion)}</td></tr>`).join('')}</tbody></table>`;
+    return;
+  }
+  if (c.layout === 'grid') { out.innerHTML = `<div class="rec-grid">${list.map(recHtml).join('')}</div>`; return; }
+  const g = $(c.group).value;
+  const groups = g === 'none' ? [['Todos', list]] : groupBy(list, b => g === 'letra' ? letterOf(b) : g === 'genero' ? (splitVals(b.genero, false)[0] || '').trim() || 'Sin género' : b.formato || 'Sin formato',
+    g === 'letra' ? (a, b) => (a === '#' ? 1 : b === '#' ? -1 : a.localeCompare(b, 'es')) : null);
+  let i = 0;
+  out.innerHTML = `<div class="crate-flow">${groups.map(([name, items]) => (g === 'none' ? items.map(b => recHtml(b, i++)).join('') : `<span class="pair"><span class="divcard${name.length > 3 ? ' long' : ''}" title="${esc(name)}: ${plural(items.length, 'disco', 'discos')}"><b>${esc(name)}</b><span>${items.length}</span></span>${recHtml(items[0], i++)}</span>` + items.slice(1).map(b => recHtml(b, i++)).join(''))).join('')}</div>`;
+}
+
+/* --- Juegos: cajas en baldas --- */
+const BOX = { 'Juego de mesa': [136, 1], 'Cartas': [92, .72], 'Rol': [112, .74], 'Puzle': [150, 1.35], 'Miniaturas': [136, 1], 'Videojuego': [100, .72], 'Otro': [124, 1] };
+function gameMeta(b) {
+  const p = parsePlayers(b.jugadores), d = minutes(b.duracion);
+  return [p ? `<span title="Jugadores">${ico('users')}${p[0] === p[1] ? p[0] : p[0] + '–' + (p[1] >= 99 ? '∞' : p[1])}</span>` : '',
+    d ? `<span title="Duración">${ico('clock')}${d >= 120 && d % 60 === 0 ? d / 60 + ' h' : d + '′'}</span>` : '',
+    b.edad ? `<span title="Edad">${esc(String(b.edad).replace(/\s*años?/i, ''))}${/\+/.test(b.edad) ? '' : '+'}</span>` : '',
+    b.formato === 'Videojuego' && b.plataforma ? `<span>${esc(b.plataforma.split(/\s*,\s*/)[0])}</span>` : ''].filter(Boolean).join('');
+}
+function boxHtml(b, i) {
+  const [w, ar] = BOX[b.formato] || BOX.Otro, [c1, c2] = themeOf(b);
+  return `<button class="box" data-id="${b.id}" style="--w:${w}px;--ar:${ar};--c1:${c1};--c2:${c2};--e:${shade(c1, -.45)};--i:${i}" aria-label="${esc(b.titulo)}">
+    <span class="bf"><span class="ph">${esc(b.titulo)}<small>${esc(b.autor)}</small></span>${imgTag(b.portada)}${copiesBadge(b)}${activeLoan(b.id) ? '<span class="lentb">Prestado</span>' : ''}</span>
+    <span class="bt">${esc(b.titulo)}</span><span class="bm">${gameMeta(b)}</span></button>`;
+}
+function renderJuegos() {
+  const c = COL.juego, all = ownedOf('juego'), out = $(c.out);
+  $('#jue-sub').textContent = all.length ? plural(all.length, 'juego', 'juegos') : '';
+  const withP = all.filter(b => parsePlayers(b.jugadores));
+  $(c.chips).innerHTML = withP.length ? `<span class="muted" style="align-self:center;font-size:13px;margin-right:2px">¿Cuántos jugáis?</span>` + chipsHtml([['', 'Da igual'], ['1', 'Solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6+', '6 o más']], c.chip) : '';
+  if (!all.length) { out.innerHTML = emptyCol('juego', 'Tu estantería de juegos está vacía'); return; }
+  const list = colFiltered('juego');
+  if (!list.length) { out.innerHTML = `<div class="empty">No hay juegos que coincidan${c.chip ? ' con ese número de jugadores' : ''}.</div>`; return; }
+  if (c.layout === 'list') {
+    out.innerHTML = `<table><thead><tr><th></th><th>Juego</th><th class="hide-sm">Autor / estudio</th><th>Jugadores</th><th class="hide-sm">Duración</th><th class="hide-sm">Edad</th><th class="hide-sm">Tipo</th><th class="hide-sm">Valoración</th></tr></thead><tbody>${list.map(b => `<tr class="clickable" data-id="${b.id}"><td>${b.portada ? `<img class="list-cover" style="height:40px;width:40px" src="${esc(b.portada)}" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}</td><td><b>${esc(b.titulo)}</b></td><td class="hide-sm">${esc(b.autor)}</td><td>${esc(b.jugadores)}</td><td class="hide-sm">${esc(b.duracion)}</td><td class="hide-sm">${esc(b.edad)}</td><td class="hide-sm">${esc(b.formato)}${b.plataforma ? ' · ' + esc(b.plataforma) : ''}</td><td class="hide-sm stars">${stars(b.valoracion)}</td></tr>`).join('')}</tbody></table>`;
+    return;
+  }
+  const g = $(c.group).value;
+  const groups = g === 'none' ? [['Mis juegos', list]] : groupBy(list, b => g === 'genero' ? (splitVals(b.genero, false)[0] || '').trim() || 'Sin género' : g === 'plataforma' ? (b.plataforma || (b.formato === 'Videojuego' ? 'Sin plataforma' : 'Mesa')).split(/\s*,\s*/)[0] : b.formato || 'Otro',
+    g === 'formato' ? (a, b) => (FORMATOS.juego.indexOf(a) + 1 || 99) - (FORMATOS.juego.indexOf(b) + 1 || 99) : null);
+  let i = 0;
+  out.innerHTML = groups.map(([name, items]) => `<div class="gshelf-block"><div class="shelf-title"><h3>${esc(name)}</h3><span>${plural(items.length, 'juego', 'juegos')}</span></div>
+    <div class="gshelf">${items.map(b => boxHtml(b, i++)).join('')}</div></div>`).join('');
+}
+
+/* --- Futuras compras --- */
+const COMPRA = { chip: '' };
+function wcardHtml(b, i) {
+  const t = tipoOf(b), [c1, c2] = themeOf(b), p = PRIORIDADES.includes(b.prioridad) ? b.prioridad : 'Media';
+  return `<article class="wcard prio-${p}" data-id="${b.id}" style="--i:${i}" tabindex="0" aria-label="${esc(b.titulo)}">
+    <div class="wth ${t === 'libro' ? '' : 'sq'}" style="--c1:${c1};--c2:${c2}"><span class="ph">${esc(b.titulo)}</span>${imgTag(b.portada)}</div>
+    <div style="min-width:0"><div class="wk">${ico(TIPOS[t].ico)} ${TIPOS[t].n}${b.formato && !['Papel', 'Juego de mesa'].includes(b.formato) ? ' · ' + esc(b.formato) : ''}</div>
+      <div class="wt">${esc(b.titulo)}</div><div class="wa">${esc(b.autor)}${b.anio ? ' · ' + esc(b.anio) : ''}</div>
+      ${b.tienda ? `<a class="wshop" href="${esc(b.tienda)}" target="_blank" rel="noopener" data-stop>${ico('link')}${esc(hostOf(b.tienda))}</a>` : ''}</div>
+    <div class="wact"><span class="price">${money(b.precio) || '<span class="muted" style="font-size:14px">—</span>'}</span><button class="btn small btn-bought" data-buy="${b.id}" title="Pasar a ${esc(TIPOS[t].donde)}">✓ Comprado</button></div></article>`;
+}
+function renderCompras() {
+  const all = wishes(), out = $('#com-list');
+  const total = all.reduce((s, b) => s + priceNum(b.precio), 0);
+  $('#com-sub').textContent = all.length ? `${plural(all.length, 'artículo', 'artículos')}${total ? ' · ' + money(total) + ' estimados' : ''}` : '';
+  const cnt = t => all.filter(b => tipoOf(b) === t).length;
+  if (false) $('#com-sum').innerHTML = all.length ? `<div class="wsum">${PRIORIDADES.map(p => { const l = all.filter(b => (b.prioridad || 'Media') === p); return `<div class="prio-${p}" style="border-top:3px solid var(--pc)"><b>${l.length}</b><span>prioridad ${p.toLowerCase()}${l.length ? ' · ' + (money(l.reduce((s, b) => s + priceNum(b.precio), 0)) || 'sin precio') : ''}</span></div>`; }).join('')}</div>` : '';
+  if (COMPRA.chip && !cnt(COMPRA.chip)) COMPRA.chip = '';
+  $('#c-chips').innerHTML = all.length ? chipsHtml([['', 'Todo', all.length], ...Object.keys(TIPOS).filter(cnt).map(t => [t, TIPOS[t].pl.replace(/^./, c => c.toUpperCase()), cnt(t)])], COMPRA.chip) : '';
+  if (!all.length) { out.innerHTML = `<div class="empty"><h2>No tienes futuras compras</h2><p>Guarda aquí los libros, vinilos y juegos que quieres comprar, con su prioridad, precio y tienda. Cuando lo compres, pulsa «✓ Comprado» y pasará solo a su estantería.</p><button class="btn primary" data-new-wish="1">+ Añadir futura compra</button></div>`; return; }
+  const words = norm($('#cq').value).split(/\s+/).filter(Boolean);
+  const list = all.filter(b => (!COMPRA.chip || tipoOf(b) === COMPRA.chip) && (!words.length || words.every(w => norm([b.titulo, b.autor, b.editorial, b.notas, b.tienda, b.etiquetas].join(' ')).includes(w))));
+  if (!list.length) { out.innerHTML = '<div class="empty">Nada coincide con la búsqueda.</div>'; return; }
+  const k = $('#c-sort').value, pr = b => PRIORIDADES.indexOf(b.prioridad) + 1 || 2;
+  list.sort(k === 'precio' ? (a, b) => (priceNum(a.precio) || 1e9) - (priceNum(b.precio) || 1e9) : k === 'recientes' ? byRecent : (a, b) => pr(a) - pr(b) || byRecent(a, b));
+  let i = 0;
+  if (k !== 'prioridad') { out.innerHTML = `<div class="wlist">${list.map(b => wcardHtml(b, i++)).join('')}</div>`; return; }
+  out.innerHTML = PRIORIDADES.map(p => { const l = list.filter(b => (PRIORIDADES.includes(b.prioridad) ? b.prioridad : 'Media') === p); if (!l.length) return '';
+    const sub = l.reduce((s, b) => s + priceNum(b.precio), 0);
+    return `<section class="wgroup prio-${p}"><div class="wgroup-h"><i class="pdot"></i><h3>Prioridad ${p.toLowerCase()}</h3><span>${plural(l.length, 'artículo', 'artículos')}${sub ? ' · ' + money(sub) : ''}</span></div><div class="wlist">${l.map(b => wcardHtml(b, i++)).join('')}</div></section>`; }).join('');
+}
+/* «✓ Comprado»: sale de la lista y pasa a su estantería */
+async function markBought(id, card) {
+  const b = bookById(id); if (!b) return;
+  const t = tipoOf(b), k = isbnKey(b.isbn);
+  const own = k && S.books.find(x => x.id !== id && !isWish(x) && tipoOf(x) === t && isbnKey(x.isbn) === k);
+  if (card) { card.classList.add('gone'); await wait(320); }
+  if (own) {
+    if (!confirm(`Ya tienes «${own.titulo}» en ${TIPOS[t].donde}.\n\nAceptar: sumarlo como otro ejemplar (${copies(own) + 1} en total) y quitarlo de la lista.\nCancelar: dejarlo en la lista.`)) { if (card) card.classList.remove('gone'); return; }
+    const saved = await api('saveBook', { id: own.id, ejemplares: String(copies(own) + 1) }); Object.assign(own, saved);
+    await api('deleteBook', id); S.books = S.books.filter(x => x.id !== id);
+    renderAll(); toast(`✓ Comprado: ahora tienes ${copies(own)} ejemplares de «${own.titulo}»`); return;
+  }
+  const ch = { id, compra: '', fechaCompra: today(), procedencia: b.procedencia || 'Comprado' };
+  if (t === 'libro') { if (!b.estado || b.estado === 'Deseado') ch.estado = 'Pendiente'; if (!b.signatura) ch.signatura = makeSignatura(b); }
+  const saved = await api('saveBook', ch); Object.assign(b, saved);
+  renderAll(); toast(`✓ «${b.titulo}» ya está en ${TIPOS[t].donde}`);
+}
+
+/* --- Paso previo al añadir: tipo y «lo tengo / futura compra» --- */
+const NEW = { tipo: 'libro', scan: false };
+function paintChooser() {
+  $$('#dlg-new [data-tipo]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tipo === NEW.tipo)));
+  $('#pick-own-t').textContent = 'Va a ' + TIPOS[NEW.tipo].donde;
+}
+function openChooser(scan, preWish) {
+  NEW.scan = !!scan; NEW.tipo = TIPOS[S.section] ? S.section : 'libro';
+  const wish = preWish || S.section === 'compra';
+  if (S.section === 'compra' && COMPRA.chip) NEW.tipo = COMPRA.chip;
+  paintChooser();
+  $$('#dlg-new [data-compra]').forEach(b => b.classList.toggle('pref', (b.dataset.compra === '1') === wish));
+  $('#dlg-new').showModal();
+  setTimeout(() => $(`#dlg-new [data-compra="${wish ? '1' : ''}"]`).focus(), 30);
+}
+$('#dlg-new').addEventListener('click', e => {
+  const t = e.target.closest('[data-tipo]'); if (t) { NEW.tipo = t.dataset.tipo; paintChooser(); return; }
+  const c = e.target.closest('[data-compra]'); if (!c) return;
+  $('#dlg-new').close();
+  openBookForm(null, { tipo: NEW.tipo, compra: c.dataset.compra });
+  if (NEW.scan) openScanner(fillScanned, NEW.tipo !== 'libro');
+});
+$('#dlg-new').addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || !e.target.closest('.pick-type')) return;
+  const ks = Object.keys(TIPOS), i = (ks.indexOf(NEW.tipo) + (e.key === 'ArrowRight' ? 1 : 2)) % 3; NEW.tipo = ks[i]; paintChooser(); $(`#dlg-new [data-tipo="${NEW.tipo}"]`).focus();
+});
+
+/* --- Formulario según el tipo --- */
+const FORM_TXT = {
+  code: { libro: 'ISBN (rellena el resto automáticamente)', vinilo: 'Código de barras o nº de catálogo (rellena el resto automáticamente)', juego: 'Código de barras (opcional)' },
+  ext: { libro: '¿Sin ISBN? Busca por título o autor', vinilo: '¿Sin código? Busca por artista y título', juego: 'Busca el juego por su nombre' },
+  sec1: { libro: 'Datos bibliográficos', vinilo: 'Datos del disco', juego: 'Datos del juego' },
+  autor: { libro: 'Autor/es (varios: sepáralos con ;)', vinilo: 'Artista / grupo', juego: 'Autor/a, diseñador/a o estudio' },
+  editorial: { libro: 'Editorial', vinilo: 'Sello discográfico', juego: 'Editorial / distribuidora' },
+  formato: { libro: 'Formato', vinilo: 'Formato', juego: 'Tipo de juego' },
+  sec2: { libro: 'Mi lectura', vinilo: 'Mi colección', juego: 'Mi colección' },
+  notas: { libro: 'Notas / reseña / citas', vinilo: 'Notas', juego: 'Notas (reglas de la casa, partidas, expansiones…)' }
+};
+const PH = {
+  isbn: { libro: '978…', vinilo: 'Código de barras o p. ej. BLP 4003', juego: 'EAN de la caja' },
+  ext: { libro: 'p. ej. Cien años de soledad García Márquez', vinilo: 'p. ej. Kind of Blue Miles Davis', juego: 'p. ej. Catan, Carcassonne, Zelda…' },
+  autor: { libro: 'García Márquez, Gabriel', vinilo: 'Miles Davis', juego: 'Klaus Teuber' },
+  genero: { vinilo: 'Jazz, Rock, Pop…', juego: 'Estrategia, Party, Cooperativo…' }
+};
+const PLATAFORMAS = ['Switch', 'PS5', 'PS4', 'Xbox Series', 'Xbox One', 'PC', 'Game Boy', 'Wii', 'Mega Drive', 'Super Nintendo'];
+const formTipo = () => $('#book-form').elements.tipo.value || 'libro';
+function setFormType(tipo, compra) {
+  const f = $('#book-form'); f.elements.tipo.value = tipo; f.elements.compra.value = compra ? '1' : '';
+  $$('#book-form [data-t], #book-form [data-own], #book-form [data-wish]').forEach(el => {
+    const show = (!el.dataset.t || el.dataset.t.split(' ').includes(tipo)) && (!el.hasAttribute('data-own') || !compra) && (!el.hasAttribute('data-wish') || !!compra)
+      && !(el.id === 'lbl-plat' && f.elements.formato.value !== 'Videojuego');
+    el.hidden = !show; $$('input, select, textarea', el).forEach(i => i.disabled = !show);
+  });
+  $$('#book-form [data-l]').forEach(el => { const t = FORM_TXT[el.dataset.l]; if (t) el.textContent = t[tipo]; });
+  const sel = f.elements.formato, cur = sel.value;
+  if (sel.dataset.tipo !== tipo) { sel.innerHTML = FORMATOS[tipo].map(o => `<option>${esc(o)}</option>`).join(''); sel.dataset.tipo = tipo; sel.value = FORMATOS[tipo].includes(cur) ? cur : FORMATOS[tipo][0]; }
+  $('#in-isbn').placeholder = PH.isbn[tipo]; $('#in-ext').placeholder = PH.ext[tipo]; f.elements.autor.placeholder = PH.autor[tipo];
+  $('#in-isbn').inputMode = tipo === 'vinilo' ? 'text' : 'numeric';
+  $('#in-genero2').placeholder = PH.genero[tipo] || '';
+  $('#btn-lookup').hidden = tipo === 'juego'; $('#btn-lookup').textContent = tipo === 'libro' ? 'Buscar ISBN' : 'Buscar código';
+  $$('#f-tipo [data-tipo]').forEach(b => { b.classList.toggle('on', b.dataset.tipo === tipo); b.setAttribute('aria-checked', String(b.dataset.tipo === tipo)); });
+  $$('#f-compra [data-compra]').forEach(b => { b.classList.toggle('on', (b.dataset.compra === '1') === !!compra); b.setAttribute('aria-checked', String((b.dataset.compra === '1') === !!compra)); });
+  const vals = l => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
+  $('#dl-genero2').innerHTML = vals(S.books.filter(b => tipoOf(b) === tipo).flatMap(b => splitVals(b.genero, false).map(v => v.trim()))).map(v => `<option value="${esc(v)}">`).join('');
+  $('#dl-plat').innerHTML = vals(S.books.map(b => b.plataforma).concat(PLATAFORMAS)).map(v => `<option value="${esc(v)}">`).join('');
+  const editing = !!f.elements.id.value, noun = TIPOS[tipo].n;
+  $('#book-form-title').textContent = editing ? 'Editar ' + noun : compra ? 'Futura compra: ' + noun : 'Añadir ' + noun;
+  refreshEbookBox(); showIsbnInfo();
+}
+$('#f-tipo').onclick = e => { const b = e.target.closest('[data-tipo]'); if (b) setFormType(b.dataset.tipo, $('#book-form').elements.compra.value); };
+$('#f-compra').onclick = e => { const b = e.target.closest('[data-compra]'); if (b) setFormType(formTipo(), b.dataset.compra); };
+$('#sel-formato').addEventListener('change', () => setFormType(formTipo(), $('#book-form').elements.compra.value));
+
+/* --- Búsqueda de vinilos: MusicBrainz (+ portadas de Cover Art Archive) --- */
+async function mbGet(path) {
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await fetch('https://musicbrainz.org/ws/2/' + path + (path.includes('?') ? '&' : '?') + 'fmt=json');
+      if (r.status === 503 || r.status === 429) { await wait(1100 * (i + 1)); continue; }
+      return r.ok ? await r.json() : null;
+    } catch (e) { await wait(700); }
+  }
+  return null;
+}
+const mbArtist = ac => (ac || []).map(a => (a.name || (a.artist && a.artist.name) || '') + (a.joinphrase || '')).join('').trim();
+const mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function mbFormat(rel) {
+  const media = rel.media || [], f = media.map(m => m.format || '').join(' '), n = media.length;
+  const type = (rel['release-group'] || {})['primary-type'];
+  if (/7"/.test(f)) return 'Single 7"';
+  if (/10"/.test(f)) return '10"';
+  if (/vinyl|12"/i.test(f)) return n >= 3 ? 'Box set' : n === 2 ? 'Doble LP' : type === 'EP' ? 'EP' : 'LP 12"';
+  if (/cd/i.test(f)) return 'CD';
+  if (/cassette/i.test(f)) return 'Casete';
+  return '';
+}
+function mbBasic(r) {
+  const li = (r['label-info'] || []).find(l => l.label) || (r['label-info'] || [])[0] || {};
+  const fmt = mbFormat(r);
+  return { titulo: r.title, autor: mbArtist(r['artist-credit']), anio: (r.date || '').slice(0, 4), editorial: (li.label && li.label.name) || '', formato: fmt,
+    rpm: /7"/.test(fmt) ? '45' : /LP|EP|10"|Box/.test(fmt) ? '33⅓' : '', isbn: r.barcode || '',
+    _mbid: r.id, _rg: (r['release-group'] || {}).id, _pais: r.country || '', _catno: li['catalog-number'] || '', _media: (r.media || []).map(m => (m['track-count'] ? '' : '') + (m.format || '')).filter(Boolean).join(' + ') };
+}
+async function mbDetails(mbid) {
+  const r = await mbGet('release/' + mbid + '?inc=recordings+labels+genres+tags+release-groups+artist-credits');
+  if (!r) return null;
+  const out = mbBasic(r), many = (r.media || []).length > 1;
+  if (!out.anio) out.anio = ((r['release-group'] || {})['first-release-date'] || '').slice(0, 4);
+  out.pistas = (r.media || []).flatMap((m, mi) => (m.tracks || []).map(t => `${/^[A-Z]\d*$/i.test(t.number || '') || !many ? (t.number || t.position) : (mi + 1) + '-' + (t.number || t.position)}. ${t.title}${t.length ? ' (' + mmss(t.length) + ')' : ''}`)).join('\n');
+  const gs = [].concat(r.genres || [], (r['release-group'] || {}).genres || []);
+  const tags = gs.length ? gs : [].concat(r.tags || [], (r['release-group'] || {}).tags || []);
+  const seen = new Set(); out.genero = tags.sort((a, b) => (b.count || 0) - (a.count || 0)).map(g => g.name.replace(/^./, c => c.toUpperCase())).filter(n => !seen.has(n) && seen.add(n)).slice(0, 2).join(', ');
+  const caa = r['cover-art-archive'] || {};
+  const cands = [caa.front ? `https://coverartarchive.org/release/${mbid}/front-500` : '', out._rg ? `https://coverartarchive.org/release-group/${out._rg}/front-500` : ''].filter(Boolean);
+  for (const u of cands) { try { await loadImg(u); out.portada = u; break; } catch (e) {} }
+  return out;
+}
+const luq = s => String(s || '').replace(/[+\-&|!(){}\[\]^"~*?:\\\/]/g, ' ').replace(/\s+/g, ' ').trim();
+async function vinylLookup(code) {
+  const d = String(code || '').replace(/\D/g, '');
+  let q;
+  if (d.length >= 8 && d.length <= 14 && d.length === String(code).replace(/[\s-]/g, '').length) q = 'barcode:(' + [...new Set([d, d.replace(/^0+/, ''), d.length === 12 ? '0' + d : d])].join(' OR ') + ')';
+  else q = 'catno:"' + luq(code) + '"';
+  const s = await mbGet('release?limit=10&query=' + encodeURIComponent(q));
+  const rels = (s && s.releases) || [];
+  if (!rels.length) throw new Error(`No encuentro «${code}» en MusicBrainz. Prueba a buscar por artista y título.`);
+  rels.sort((a, b) => (/vinyl/i.test(JSON.stringify(b.media || [])) - /vinyl/i.test(JSON.stringify(a.media || []))));
+  const det = await mbDetails(rels[0].id) || mbBasic(rels[0]);
+  if (!det.isbn) det.isbn = code;
+  return det;
+}
+async function vinylSearch(q) {
+  const qq = luq(q); if (!qq) return [];
+  const s = await mbGet('release?limit=25&dismax=true&query=' + encodeURIComponent(qq));
+  const rels = (s && s.releases) || [];
+  const isVinyl = r => /vinyl|12"|7"|10"/i.test((r.media || []).map(m => m.format).join(' '));
+  rels.sort((a, b) => (b.score || 0) - (a.score || 0) || isVinyl(b) - isVinyl(a));
+  const top = rels.filter(r => (r.score || 0) >= ((rels[0] || {}).score || 0) - 15);
+  const seen = new Set();
+  return top.sort((a, b) => isVinyl(b) - isVinyl(a)).map(mbBasic).filter(r => { const k = [r.titulo, r.autor, r.anio, r._pais, r._media, r._catno].join('|'); return !seen.has(k) && seen.add(k); }).slice(0, 12).map(r => Object.assign(r, {
+    _thumb: `https://coverartarchive.org/release/${r._mbid}/front-250`, _info: [r.autor, r.anio, r._media || r.formato, r._pais, [r.editorial, r._catno].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
+  }));
+}
+
+/* --- Búsqueda de juegos: Wikidata --- */
+const WD = 'https://www.wikidata.org/w/api.php?origin=*&format=json&';
+const wdIds = (e, p) => ((e.claims || {})[p] || []).map(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean).map(v => v.id || v);
+const wdAmount = (e, p) => { const v = wdIds(e, p)[0]; return v && v.amount ? { n: Math.round(Math.abs(parseFloat(v.amount))), unit: String(v.unit || '').split('/').pop() } : null; };
+const wdLabel = e => e && ((e.labels || {}).es || (e.labels || {}).en || {}).value || '';
+const wdDesc = e => e && ((e.descriptions || {}).es || (e.descriptions || {}).en || {}).value || '';
+const GAME_IDS = new Set(['Q131436', 'Q3244175', 'Q7889', 'Q142714', 'Q1643932', 'Q1153826', 'Q11410', 'Q1047337', 'Q839864']);
+const GAME_RE = /juego|game|jeu|jogo|gioco|spiel|puzzle|puzle|rompecabezas/i;
+async function gameSearch(q) {
+  const [s1, s2] = await Promise.all(['es', 'en'].map(l => fetchJson(WD + `action=wbsearchentities&type=item&limit=20&language=${l}&uselang=es&search=` + encodeURIComponent(q))));
+  const seenId = new Set(), hits = [].concat((s1 && s1.search) || [], (s2 && s2.search) || []).filter(h => !seenId.has(h.id) && seenId.add(h.id)).slice(0, 40);
+  if (!hits.length) return [];
+  const E = {};
+  for (let i = 0; i < hits.length; i += 50) { const r = await fetchJson(WD + 'action=wbgetentities&props=claims|labels|descriptions&languages=es|en&ids=' + hits.slice(i, i + 50).map(h => h.id).join('|')); Object.assign(E, (r && r.entities) || {}); }
+  const games = hits.map(h => E[h.id]).filter(e => e && (wdIds(e, 'P31').some(id => GAME_IDS.has(id)) || GAME_RE.test(wdDesc(e)) || wdIds(e, 'P1872').length))
+    .sort((a, b) => wdIds(b, 'P1872').length - wdIds(a, 'P1872').length).slice(0, 10);
+  if (!games.length) return [];
+  const refs = [...new Set(games.flatMap(e => ['P287', 'P178', 'P123', 'P400', 'P136', 'P31'].flatMap(p => wdIds(e, p).slice(0, 4))).filter(x => /^Q\d+$/.test(x)))];
+  const L = {};
+  for (let i = 0; i < refs.length; i += 50) {
+    const r = await fetchJson(WD + 'action=wbgetentities&props=labels&languages=es|en&ids=' + refs.slice(i, i + 50).join('|'));
+    Object.entries((r && r.entities) || {}).forEach(([k, v]) => L[k] = wdLabel(v));
+  }
+  const names = (e, p, n) => wdIds(e, p).slice(0, n || 3).map(x => L[x]).filter(Boolean);
+  return games.map(e => {
+    const desc = wdDesc(e), kinds = norm(names(e, 'P31', 4).join(' ') + ' ' + desc);
+    const min = wdAmount(e, 'P1872'), max = wdAmount(e, 'P1873'), dur = wdAmount(e, 'P2047'), age = wdAmount(e, 'P2899');
+    const date = (wdIds(e, 'P577')[0] || {}).time || '';
+    const img = wdIds(e, 'P18')[0];
+    const formato = /video ?juego|video ?game|videogame/.test(kinds) ? 'Videojuego' : /rol|role-playing/.test(kinds) ? 'Rol' : /cartas|card game|naipes/.test(kinds) ? 'Cartas' : /puzle|puzzle|rompecabezas/.test(kinds) ? 'Puzle' : /miniatur|wargame/.test(kinds) ? 'Miniaturas' : 'Juego de mesa';
+    return {
+      titulo: wdLabel(e), autor: (names(e, 'P287').length ? names(e, 'P287') : names(e, 'P178')).join('; '), editorial: names(e, 'P123', 2).join(', '),
+      anio: (date.match(/^[+-]?(\d{4})/) || [])[1] || '', formato, plataforma: formato === 'Videojuego' ? names(e, 'P400', 3).join(', ') : '',
+      jugadores: min ? (max && max.n !== min.n ? `${min.n}-${max.n}` : String(min.n)) : '', duracion: dur ? (dur.unit === 'Q25235' ? dur.n * 60 : dur.n) + ' min' : '',
+      edad: age ? age.n + '+' : '', genero: names(e, 'P136', 2).join(', '),
+      portada: img ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(img) + '?width=500' : '',
+      _thumb: img ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(img) + '?width=120' : '', _info: [desc, min ? '👥 ' + (max && max.n !== min.n ? min.n + '–' + max.n : min.n) : ''].filter(Boolean).join(' · ')
+    };
+  });
+}
+
 /* ===== Ficha ===== */
 function openDetail(id) {
   const b = bookById(id); if (!b) return;
   const loan = activeLoan(id);
   const pct = +b.paginas ? Math.min(100, Math.round(100 * (+b.progreso || 0) / +b.paginas)) : 0;
-  const kv = [['ISBN', b.isbn], ['Editorial', b.editorial], ['Año', b.anio], ['Idioma', idiomaName(b.idioma)], ['Páginas', b.paginas], ['Ejemplares', copies(b) > 1 ? `${copies(b)} ejemplares de este libro` : ''],
-    ['Género', b.genero], ['Público', b.publico], ['Formato', b.formato], ['Ubicación', b.ubicacion], ['Procedencia', b.procedencia],
-    ['Empezado', fmtDate(b.inicio)], ['Terminado', fmtDate(b.fin)]].filter(([, v]) => v);
+  const t = tipoOf(b), wish = isWish(b), ejem = copies(b) > 1 ? `${copies(b)} ejemplares` : '';
+  let kv = {
+    libro: [['ISBN', b.isbn], ['Editorial', b.editorial], ['Año', b.anio], ['Idioma', idiomaName(b.idioma)], ['Páginas', b.paginas], ['Ejemplares', ejem],
+      ['Género', b.genero], ['Público', b.publico], ['Formato', b.formato], ['Ubicación', b.ubicacion], ['Procedencia', b.procedencia],
+      ['Empezado', fmtDate(b.inicio)], ['Terminado', fmtDate(b.fin)]],
+    vinilo: [['Sello', b.editorial], ['Año', b.anio], ['Formato', b.formato], ['Velocidad', b.rpm ? b.rpm + ' rpm' : ''], ['Estado del disco', b.condicion], ['Género', b.genero],
+      ['Código', b.isbn], ['Ejemplares', ejem], ['Ubicación', b.ubicacion], ['Procedencia', b.procedencia]],
+    juego: [['Editorial', b.editorial], ['Año', b.anio], ['Tipo', b.formato], ['Plataforma', b.plataforma], ['Jugadores', b.jugadores], ['Duración', b.duracion], ['Edad', b.edad],
+      ['Idioma', idiomaName(b.idioma)], ['Género', b.genero], ['Código', b.isbn], ['Ejemplares', ejem], ['Ubicación', b.ubicacion], ['Procedencia', b.procedencia]]
+  }[t];
+  if (wish) kv = kv.filter(([k]) => !['Ejemplares', 'Ubicación', 'Procedencia', 'Empezado', 'Terminado'].includes(k));
+  else if (b.fechaCompra) kv.push(['Comprado el', fmtDate(b.fechaCompra)]);
+  kv = kv.filter(([, v]) => v);
+  const prio = PRIORIDADES.includes(b.prioridad) ? b.prioridad : 'Media';
   const history = S.loans.filter(l => l.libroId === id).sort((a, c) => (c.fechaPrestamo || '').localeCompare(a.fechaPrestamo || ''));
   $('#detail-body').innerHTML = `<div class="detail">
-    <div><div class="cover">${coverHtml(b)}</div>${b.signatura ? `<div style="text-align:center;margin-top:10px">${tejueloHtml(b.signatura)}</div>` : ''}</div>
+    <div><div class="cover${t === 'libro' ? '' : ' sq'}">${coverHtml(b)}</div>${b.signatura && t === 'libro' && !wish ? `<div style="text-align:center;margin-top:10px">${tejueloHtml(b.signatura)}</div>` : ''}</div>
     <div>
       <h2 style="font-size:22px">${esc(b.titulo)}</h2>
       <div class="muted" style="font-size:16px">${esc(b.autor)}</div>
-      <div class="row" style="margin-top:8px">
-        <select id="d-estado">${ESTADOS.map(e => `<option ${e === b.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>
+      <div class="muted" style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:4px;display:flex;gap:6px;align-items:center">${ico(TIPOS[t].ico)} ${TIPOS[t].n}${wish ? ' · futura compra' : ''}</div>
+      ${wish ? `<div class="wish-box prio-${prio}"><span><b>Prioridad ${prio.toLowerCase()}</b></span>${b.precio ? `<span>${money(b.precio)}</span>` : ''}${b.tienda ? `<a href="${esc(b.tienda)}" target="_blank" rel="noopener">${ico('link')} ${esc(hostOf(b.tienda))}</a>` : ''}<span class="muted">Añadido el ${fmtDate((b.creado || '').slice(0, 10))}</span></div>` : `<div class="row" style="margin-top:8px">
+        ${t === 'libro' ? `<select id="d-estado">${ESTADOS.map(e => `<option ${e === b.estado ? 'selected' : ''}>${e}</option>`).join('')}</select>` : ''}
         <span class="rate" id="d-rate" title="Valorar">${[1,2,3,4,5].map(i => `<span data-v="${i}">${i <= (+b.valoracion || 0) ? '★' : '☆'}</span>`).join('')}</span>
-      </div>
+      </div>`}
       ${b.estado === 'Leyendo' ? `<div class="row" style="margin-top:8px"><span class="muted">Página</span><input id="d-prog" type="number" min="0" value="${esc(b.progreso)}" style="width:90px"><span class="muted">de ${esc(b.paginas || '?')}</span><span class="muted">(${pct}%)</span></div><div class="progress" style="height:6px"><i style="width:${pct}%"></i></div>` : ''}
       ${loan ? `<p style="margin:10px 0 0" class="${loan.fechaPrevista && loan.fechaPrevista < today() ? 'overdue' : ''}">📤 Prestado a <b>${esc(loan.persona)}</b> desde ${fmtDate(loan.fechaPrestamo)}${loan.fechaPrevista ? ', vuelve el ' + fmtDate(loan.fechaPrevista) : ''}</p>` : ''}
       <dl class="kv">${kv.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
       ${b.etiquetas ? `<div class="tags" style="margin-top:8px">${b.etiquetas.split(/\s*,\s*/).filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
       ${b.notas ? `<div class="notes">${esc(b.notas)}</div>` : ''}
+      ${t === 'vinilo' && b.pistas ? `<ol class="tracks">${b.pistas.split(/\n+/).filter(Boolean).map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
       ${history.length ? `<p class="muted" style="margin:12px 0 4px;font-size:13px">Historial de préstamos</p><div style="font-size:13px">${history.map(l => `${esc(l.persona)}: ${fmtDate(l.fechaPrestamo)} → ${l.fechaDevolucion ? fmtDate(l.fechaDevolucion) : '<i>pendiente</i>'}`).join('<br>')}</div>` : ''}
     </div></div>`;
   const acts = [];
+  if (wish) { acts.push(`<button class="btn btn-bought" data-act="buy">✓ Comprado</button>`); if (b.tienda) acts.push(`<button class="btn" data-act="shop">🔗 Ver en la tienda</button>`); }
+  else {
+  if (t === 'libro') {
   if (b.estado === 'Pendiente' || b.estado === 'Deseado' || b.estado === 'Abandonado') acts.push(`<button class="btn green" data-act="start">▶ Empezar a leer</button>`);
   if (b.estado === 'Leyendo') acts.push(`<button class="btn green" data-act="finish">✔ Terminado</button>`);
   if (b.estado === 'Leído') acts.push(`<button class="btn" data-act="reread">↻ Releer</button>`);
   if (b.archivo) acts.push(`<button class="btn primary" data-act="download" title="${esc(b.archivoNombre || '')}">⬇ Descargar ebook</button>`);
   if (b.enlace) acts.push(`<button class="btn" data-act="link">🔗 Abrir enlace</button>`);
+  }
   acts.push(loan ? `<button class="btn" data-act="return">📥 Devuelto</button>` : `<button class="btn" data-act="lend">📤 Prestar</button>`);
+  }
   acts.push(`<button class="btn" data-act="edit">✎ Editar</button>`, `<button class="btn danger" data-act="delete">Eliminar</button>`);
   $('#detail-actions').innerHTML = acts.join('');
   const dlg = $('#dlg-detail'); dlg.dataset.id = id; if (!dlg.open) dlg.showModal();
 
-  $('#d-estado').onchange = e => quickSave(b, { estado: e.target.value });
+  if ($('#d-estado')) $('#d-estado').onchange = e => quickSave(b, { estado: e.target.value });
   $$('#d-rate span').forEach(s => s.onclick = () => quickSave(b, { valoracion: s.dataset.v === b.valoracion ? '' : s.dataset.v }));
   const prog = $('#d-prog'); if (prog) prog.onchange = () => quickSave(b, { progreso: prog.value });
 }
@@ -1438,6 +2140,8 @@ $('#detail-actions').addEventListener('click', async e => {
   if (act === 'finish') quickSave(b, { estado: 'Leído', fin: today(), progreso: b.paginas || b.progreso }, 'Libro terminado. ¡Valóralo!');
   if (act === 'edit') { $('#dlg-detail').close(); openBookForm(b); }
   if (act === 'link') window.open(b.enlace, '_blank', 'noopener');
+  if (act === 'shop') window.open(b.tienda, '_blank', 'noopener');
+  if (act === 'buy') { $('#dlg-detail').close(); markBought(id); }
   if (act === 'download') downloadEbook(b);
   if (act === 'lend') { $('#dlg-detail').close(); openLoanForm(id); }
   if (act === 'return') {
@@ -1445,11 +2149,11 @@ $('#detail-actions').addEventListener('click', async e => {
     Object.assign(l, saved); renderAll(); openDetail(id); toast('Préstamo devuelto');
   }
   if (act === 'delete') {
-    if (!confirm(`¿Eliminar "${b.titulo}" del catálogo?`)) return;
+    if (!confirm(isWish(b) ? `¿Quitar «${b.titulo}» de futuras compras?` : `¿Eliminar «${b.titulo}» de ${TIPOS[tipoOf(b)].donde}?`)) return;
     if (b.archivo) removeEbookFile(b.archivo);
     await api('deleteBook', id);
     S.books = S.books.filter(x => x.id !== id); S.loans = S.loans.filter(l => l.libroId !== id);
-    $('#dlg-detail').close(); renderAll(); toast('Libro eliminado');
+    $('#dlg-detail').close(); renderAll(); toast('Eliminado');
   }
 });
 
@@ -1467,7 +2171,7 @@ function storageHelp(err) {
 }
 function refreshEbookBox() {
   const f = $('#book-form'), box = $('#ebook-box'); if (!box) return;
-  box.hidden = f.elements.formato.value !== 'Ebook';
+  box.hidden = f.elements.formato.value !== 'Ebook' || (f.elements.tipo.value || 'libro') !== 'libro';
   const cur = $('#ebook-current'), del = $('#btn-ebook-del');
   if (EBOOK_PENDING) { cur.textContent = '📄 ' + EBOOK_PENDING.name + ' · ' + fmtSize(EBOOK_PENDING.size) + ' (se subirá al guardar)'; del.hidden = false; }
   else if (f.elements.archivo.value) { cur.textContent = '📄 ' + (f.elements.archivoNombre.value || 'archivo') + (f.elements.archivoTam.value ? ' · ' + fmtSize(+f.elements.archivoTam.value) : ''); del.hidden = false; }
@@ -1504,34 +2208,61 @@ async function downloadEbook(b) {
 }
 
 /* ===== Formulario de libro ===== */
-function openBookForm(b) {
+function openBookForm(b, opts) {
+  opts = opts || {};
   const f = $('#book-form'); f.reset(); $('#ext-results').innerHTML = ''; $('#in-ext').value = '';
-  $('#book-form-title').textContent = b ? 'Editar libro' : 'Añadir libro';
-  const data = Object.assign({}, b || { estado: 'Pendiente', formato: 'Papel' });
+  [...f.elements].forEach(el => { if (el.type === 'hidden') el.value = ''; });
+  const tipo = b ? tipoOf(b) : (TIPOS[opts.tipo] ? opts.tipo : 'libro'), compra = b ? (isWish(b) ? '1' : '') : (opts.compra ? '1' : '');
+  const defaults = { libro: { estado: 'Pendiente', formato: 'Papel' }, vinilo: { formato: 'LP 12"', rpm: '33⅓' }, juego: { formato: 'Juego de mesa' } }[tipo];
+  const data = Object.assign({}, b || Object.assign({}, defaults, compra ? { prioridad: 'Media' } : {}));
+  if (!data.prioridad) data.prioridad = 'Media';
   [...f.querySelectorAll('option[data-extra]')].forEach(o => o.remove());
+  f.elements.id.value = b ? b.id : '';
+  setFormType(tipo, compra);
   if (data.idioma) data.idioma = normIdioma(data.idioma);
-  ensureOption(f.elements.genero, data.genero); ensureOption(f.elements.idioma, data.idioma);
-  [...f.elements].forEach(el => { if (el.name && data[el.name] !== undefined) el.value = data[el.name]; });
+  if (tipo === 'libro') ensureOption(f.elements.genero, data.genero); else data.generoTxt = data.genero || '';
+  ensureOption(f.elements.idioma, data.idioma); ensureOption(f.elements.formato, data.formato, data.formato);
+  [...f.elements].forEach(el => { if (el.name && !['tipo', 'compra'].includes(el.name) && data[el.name] !== undefined) el.value = data[el.name]; });
   if (!b) f.elements.id.value = '';
+  setFormType(tipo, compra);
   sigAuto = !b || !b.signatura || b.signatura === makeSignatura(b);
   EBOOK_PENDING = null; EBOOK_REMOVE = ''; refreshEbookBox();
   $('#dlg-book').showModal(); showIsbnInfo();
-  setTimeout(() => (b ? f.elements.titulo : $('#in-isbn')).focus(), 50);
+  setTimeout(() => (b ? f.elements.titulo : tipo === 'juego' ? $('#in-ext') : $('#in-isbn')).focus(), 50);
 }
 
 let sigAuto = true;
-function formObj() { const o = {}; [...$('#book-form').elements].forEach(el => { if (el.name) o[el.name] = el.value.trim(); }); return o; }
+function formObj() {
+  const o = {}; [...$('#book-form').elements].forEach(el => { if (el.name && !el.disabled) o[el.name] = el.value.trim(); });
+  if ('generoTxt' in o) { o.genero = o.generoTxt; delete o.generoTxt; }
+  return o;
+}
 function refreshSig(force) { if (force) sigAuto = true; if (sigAuto) $('#book-form').elements.signatura.value = makeSignatura(formObj()); }
 function applyMeta(m, overwrite) {
   const f = $('#book-form');
-  Object.entries(m).forEach(([k, v]) => { const el = f.elements[k]; if (el && v && (overwrite || !el.value)) el.value = v; });
-  refreshSig();
+  Object.entries(m).forEach(([k, v]) => {
+    if (k === 'genero' && formTipo() !== 'libro') k = 'generoTxt';
+    if (k === 'formato' && v) ensureOption(f.elements.formato, v, v);
+    const el = f.elements[k]; if (el && v && (overwrite || !el.value)) el.value = v;
+  });
+  if (m.formato) setFormType(formTipo(), f.elements.compra.value);
+  if (formTipo() === 'libro') refreshSig();
 }
 ['titulo', 'autor'].forEach(n => $('#book-form').elements[n].addEventListener('input', () => refreshSig()));
 $('#book-form').elements.signatura.addEventListener('input', () => { sigAuto = false; });
 $('#btn-sig').onclick = () => refreshSig(true);
 
 $('#btn-lookup').onclick = async () => {
+  const tipo = formTipo();
+  if (tipo === 'juego') { toast('Busca el juego por su nombre para rellenar los datos'); $('#in-ext').focus(); return; }
+  if (tipo === 'vinilo') {
+    const code = $('#in-isbn').value.trim(); if (!code) return toast('Escribe o escanea el código de barras');
+    const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
+    try { const m = await vinylLookup(code); applyMeta(m, false); toast('Datos encontrados en MusicBrainz' + (m.portada ? '' : ' (sin portada)')); }
+    catch (e) { toast(e.message || String(e), true); }
+    finally { btn.disabled = false; btn.textContent = 'Buscar código'; }
+    return;
+  }
   let isbn = $('#in-isbn').value.trim(); if (!isbn) return toast('Escribe un ISBN');
   const chk = isbnParse(isbn);
   if (chk.ok) { isbn = chk.isbn13; $('#in-isbn').value = isbn; showIsbnInfo(); }
@@ -1593,6 +2324,13 @@ function isbnExplain(v) {
   return { html, ok: true, isbn13: i };
 }
 function showIsbnInfo() {
+  if (formTipo() !== 'libro') {
+    const box = $('#isbn-info'), d = $('#in-isbn').value.replace(/[\s-]/g, ''), f = $('#book-form');
+    box.classList.remove('bad'); box.innerHTML = /^\d+$/.test(d) && gtinOk(d) ? `✓ Código ${gtinName(d)} válido` : '';
+    const dup = d && findByIsbn(d, f.elements.id.value);
+    if (dup) box.innerHTML += `<div class="dup-alert">⚠ Ya tienes <b>«${esc(dup.titulo)}»</b>${isWish(dup) ? ' en futuras compras' : ''}.</div>`;
+    return;
+  }
   const box = $('#isbn-info'), e = isbnExplain($('#in-isbn').value); box.innerHTML = e.html; box.classList.toggle('bad', !!e.html && !e.ok);
   const f = $('#book-form'), dup = e.ok && typeof findByIsbn === 'function' && findByIsbn($('#in-isbn').value, f.elements.id.value);
   if (dup) box.innerHTML += `<div class="dup-alert">⚠ Ya tienes ${copies(dup) > 1 ? copies(dup) + ' ejemplares' : 'un ejemplar'} de <b>«${esc(dup.titulo)}»</b> en la biblioteca.${f.elements.id.value ? '' : ' Si guardas, se sumará como otro ejemplar de ese registro (no se duplica).'}</div>`;
@@ -1606,15 +2344,15 @@ $('#in-isbn').addEventListener('blur', () => { const r = isbnParse($('#in-isbn')
    (donde está la guía), esa franja con realce de nitidez (para imágenes algo desenfocadas) y la imagen entera.
    Alternativa muy fiable en iPhone: hacer una foto del código con la cámara del sistema (enfoca sola). */
 const ZXING_URL = 'https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/reader/+esm';
-const SCAN = { stream: null, timer: null, zx: null, native: null, busy: false, onResult: null, n: 0, cv: null, zoom: null };
+const SCAN = { any: false, stream: null, timer: null, zx: null, native: null, busy: false, onResult: null, n: 0, cv: null, zoom: null };
 async function scanEngines() {
   if (!SCAN.zx) SCAN.zx = await import(ZXING_URL);
   if (SCAN.native === null) {
     SCAN.native = false;
-    try { if (window.BarcodeDetector && (await BarcodeDetector.getSupportedFormats()).includes('ean_13')) SCAN.native = new BarcodeDetector({ formats: ['ean_13'] }); } catch (e) {}
+    try { const sup = window.BarcodeDetector ? await BarcodeDetector.getSupportedFormats() : []; if (sup.includes('ean_13')) SCAN.native = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter(f => sup.includes(f)) }); } catch (e) {}
   }
 }
-const ZX_OPTS = { formats: ['EAN-13'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 3 };
+const ZX_OPTS = { formats: ['EAN-13', 'EAN-8', 'UPC-A', 'UPC-E'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 3 };
 /* Recorta una franja (fracciones de la imagen), la pasa a gris, opcionalmente realza bordes horizontales y estira el contraste */
 function scanPrep(src, sw0, sh0, box, sharp, maxW) {
   const sx = sw0 * box[0], sy = sh0 * box[1], sw = sw0 * box[2], sh = sh0 * box[3];
@@ -1637,6 +2375,7 @@ function scanPrep(src, sw0, sh0, box, sharp, maxW) {
 }
 /* Devuelve el primer ISBN válido (978/979 + control correcto) entre los códigos leídos */
 function pickIsbn(texts) {
+  if (SCAN.any) { const d = texts.map(t => String(t || '').replace(/\D/g, '')).find(gtinOk); return d ? { isbn: d } : null; }
   for (const t of texts) { const raw = String(t || '').replace(/\D/g, ''); const r = isbnParse(raw); if (r.ok && raw.length === 13) return { isbn: r.isbn13 }; }
   const other = texts.map(t => String(t || '').replace(/\D/g, '')).find(Boolean);
   return other ? { other } : null;
@@ -1661,7 +2400,7 @@ function beep() {
 }
 function finishScan(isbn13) {
   $('#scan-view').classList.add('ok'); beep(); if (navigator.vibrate) navigator.vibrate(80);
-  scanStatus('✓ ISBN ' + isbn13);
+  scanStatus('✓ ' + (SCAN.any ? 'Código ' : 'ISBN ') + isbn13);
   stopScan();
   setTimeout(() => { $('#dlg-scan').close(); const cb = SCAN.onResult; SCAN.onResult = null; cb && cb(isbn13); }, 350);
 }
@@ -1679,8 +2418,10 @@ function setupZoom(track) {
   if (caps.torch) { const b = $('#scan-torch'); b.hidden = false; let on = false; b.onclick = () => { on = !on; track.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; }
   if (caps.focusMode && caps.focusMode.includes('continuous')) track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
 }
-async function openScanner(onResult) {
-  SCAN.onResult = onResult; SCAN.n = 0;
+async function openScanner(onResult, any) {
+  SCAN.onResult = onResult; SCAN.n = 0; SCAN.any = !!any;
+  $('#scan-title').textContent = SCAN.any ? 'Escanear código de barras' : 'Escanear ISBN';
+  $('#scan-manual').placeholder = SCAN.any ? '…o escribe el código' : '…o escribe el ISBN';
   $('#scan-view').classList.remove('ok'); $('#scan-manual').value = ''; $('#scan-torch').hidden = true; $('#scan-zoom').hidden = true;
   $('#dlg-scan').showModal();
   const engines = scanEngines().catch(e => { throw e; });
@@ -1741,22 +2482,34 @@ $('#scan-file').onchange = e => { const f = e.target.files[0]; e.target.value = 
 $('#scan-close').onclick = () => { stopScan(); $('#dlg-scan').close(); };
 $('#dlg-scan').addEventListener('close', stopScan);
 $('#scan-manual-ok').onclick = () => {
+  if (SCAN.any) { const d = $('#scan-manual').value.replace(/[\s-]/g, ''); if (!d) return scanStatus('⚠ Escribe el código'); return finishScan(d); }
   const r = isbnParse($('#scan-manual').value);
   if (!r.ok) return scanStatus('⚠ ' + (r.msg || 'Escribe un ISBN'));
   finishScan(r.isbn13);
 };
 $('#scan-manual').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#scan-manual-ok').click(); } });
-function fillScanned(isbn13) { $('#in-isbn').value = isbn13; showIsbnInfo(); $('#btn-lookup').click(); }
-$('#btn-scan').onclick = () => openScanner(fillScanned);
-$('#btn-quickscan').onclick = () => { openBookForm(); openScanner(fillScanned); };
+function fillScanned(code) {
+  $('#in-isbn').value = code; showIsbnInfo();
+  if (formTipo() === 'juego') { toast('Código guardado. Ahora busca el juego por su nombre'); $('#in-ext').focus(); } else $('#btn-lookup').click();
+}
+$('#btn-scan').onclick = () => openScanner(fillScanned, formTipo() !== 'libro');
+$('#btn-quickscan').onclick = () => openChooser(true);
 
 $('#btn-ext').onclick = async () => {
   const q = $('#in-ext').value.trim(); if (!q) return;
   const box = $('#ext-results'); box.innerHTML = '<span class="muted">Buscando…</span>';
-  const res = await api('searchExternal', q);
-  if (!res.length) { box.innerHTML = '<span class="muted">Sin resultados. Puedes rellenar los datos a mano.</span>'; return; }
-  box.innerHTML = res.map((r, i) => `<div class="result" data-i="${i}">${r.portada ? `<img src="${esc(r.portada.replace('-L.', '-S.'))}">` : '<img>'}<div><b>${esc(r.titulo)}</b><br><span class="muted">${esc(r.autor)} ${r.anio ? '· ' + esc(r.anio) : ''}</span></div></div>`).join('');
-  box.onclick = e => { const el = e.target.closest('.result'); if (!el) return; applyMeta(res[+el.dataset.i], true); box.innerHTML = ''; toast('Datos aplicados'); };
+  const tipo = formTipo();
+  let res = [];
+  try { res = tipo === 'vinilo' ? await vinylSearch(q) : tipo === 'juego' ? await gameSearch(q) : await api('searchExternal', q); } catch (e) { res = []; }
+  if (!res.length) { box.innerHTML = `<span class="muted">Sin resultados${tipo === 'libro' ? '' : ' en ' + (tipo === 'vinilo' ? 'MusicBrainz' : 'Wikidata')}. Puedes rellenar los datos a mano.</span>`; return; }
+  const sq = tipo === 'libro' ? '' : ' style="height:40px;width:40px"';
+  box.innerHTML = res.map((r, i) => { const th = r._thumb || (r.portada ? r.portada.replace('-L.', '-S.') : ''); return `<div class="result" data-i="${i}">${th ? `<img${sq} src="${esc(th)}" loading="lazy" onerror="this.style.visibility='hidden'">` : `<img${sq}>`}<div><b>${esc(r.titulo)}</b><br><span class="muted">${esc(r._info || (r.autor + (r.anio ? ' · ' + r.anio : '')))}</span></div></div>`; }).join('');
+  box.onclick = async e => {
+    const el = e.target.closest('.result'); if (!el) return;
+    const r = res[+el.dataset.i], clean = {}; Object.keys(r).forEach(k => { if (k[0] !== '_') clean[k] = r[k]; });
+    applyMeta(clean, true); box.innerHTML = ''; toast('Datos aplicados');
+    if (tipo === 'vinilo' && r._mbid) { const d = await mbDetails(r._mbid); if (d) { ['titulo', 'autor', 'formato', 'rpm'].forEach(k => delete d[k]); Object.keys(d).forEach(k => k[0] === '_' && delete d[k]); applyMeta(d, true); toast('Canciones y portada añadidas'); } }
+  };
 };
 $('#in-ext').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-ext').click(); } });
 
@@ -1766,7 +2519,7 @@ const copiesBadge = (b, suffix) => copies(b) > 1 ? `<span class="cp" title="${co
 const isbnKey = v => { const r = isbnParse(v); return r.ok ? r.isbn13 : String(v || '').replace(/[^0-9Xx]/g, '').toUpperCase(); };
 const findByIsbn = (isbn, exceptId) => { const k = isbnKey(isbn); return k ? S.books.find(b => b.id !== exceptId && isbnKey(b.isbn) === k) : null; };
 function duplicateGroups() {
-  const m = {}; DB.books.forEach(b => { const k = isbnKey(b.isbn); if (k) (m[k] = m[k] || []).push(b); });
+  const m = {}; DB.books.forEach(b => { const k = isbnKey(b.isbn); if (k) (m[k + '|' + tipoOf(b) + '|' + (isWish(b) ? 'w' : '')] = m[k + '|' + tipoOf(b) + '|' + (isWish(b) ? 'w' : '')] || []).push(b); });
   return Object.values(m).filter(g => g.length > 1);
 }
 /* Une los registros con el mismo ISBN: se queda el más antiguo, suma los ejemplares, completa los campos vacíos
@@ -1799,7 +2552,17 @@ $('#book-form').addEventListener('submit', async e => {
   const obj = formObj();
   if (obj.ejemplares && copies(obj) === 1) obj.ejemplares = '';
   if (obj.enlace && !/^[a-z]+:\/\//i.test(obj.enlace)) obj.enlace = 'https://' + obj.enlace;
-  const dup = obj.isbn && findByIsbn(obj.isbn, obj.id);
+  const tipo = obj.tipo || 'libro', prev = obj.id && bookById(obj.id);
+  let dup = obj.isbn && findByIsbn(obj.isbn, obj.id);
+  if (dup && !obj.id && obj.compra === '1') {
+    if (!confirm(isWish(dup) ? `⚠ «${dup.titulo}» ya está en tu lista de futuras compras.\n\n¿Guardarlo otra vez?` : `⚠ Ya tienes «${dup.titulo}» en ${TIPOS[tipoOf(dup)].donde}.\n\n¿Guardarlo igualmente como futura compra?`)) return;
+    dup = null;
+  }
+  if (dup && !obj.id && isWish(dup)) {
+    if (!confirm(`«${dup.titulo}» está en tu lista de futuras compras.\n\nAceptar: marcarlo como comprado y pasarlo a ${TIPOS[tipo].donde} con estos datos.\nCancelar: no guardar.`)) return;
+    obj.id = dup.id; obj.fechaCompra = today(); dup = null;
+  }
+  if (prev && isWish(prev) && obj.compra !== '1') obj.fechaCompra = prev.fechaCompra || today();
   if (dup && !obj.id) {
     const n = copies(dup), add = copies(obj);
     if (!confirm(`⚠ Ya tienes ${n > 1 ? n + ' ejemplares' : 'un ejemplar'} de «${dup.titulo}» (ISBN ${dup.isbn}).\n\nAceptar: guardar este como otro ejemplar del mismo registro (pasará a tener ${n + add} ejemplares; no se duplica en la estantería).\nCancelar: no guardar.`)) return;
@@ -1809,7 +2572,7 @@ $('#book-form').addEventListener('submit', async e => {
     return;
   }
   if (dup && obj.id && !confirm(`⚠ Ya hay otro registro con el ISBN ${obj.isbn}: «${dup.titulo}».\n\n¿Guardar igualmente como registro aparte?\n(Para contar ejemplares, cambia el número de «Ejemplares» en ese registro).`)) return;
-  if (!obj.signatura) obj.signatura = makeSignatura(obj);
+  if (tipo === 'libro' && obj.compra !== '1' && !obj.signatura) obj.signatura = makeSignatura(obj);
   if (obj.estado === 'Leído' && !obj.fin) obj.fin = today();
   if (obj.estado === 'Leyendo' && !obj.inicio) obj.inicio = today();
   const btn = $('#btn-save'); btn.disabled = true;
@@ -1817,7 +2580,8 @@ $('#book-form').addEventListener('submit', async e => {
     let saved = await api('saveBook', obj);
     const i = S.books.findIndex(b => b.id === saved.id);
     if (i === -1) S.books.push(saved); else S.books[i] = saved;
-    let msg = i === -1 ? 'Libro añadido' : 'Cambios guardados', warn = false;
+    const dest = saved.compra === '1' ? 'compra' : tipo;
+    let msg = i === -1 ? (dest === 'compra' ? `Añadido a futuras compras` : `Añadido a ${TIPOS[tipo].donde}`) : prev && isWish(prev) && dest !== 'compra' ? `✓ Comprado: ya está en ${TIPOS[tipo].donde}` : 'Cambios guardados', warn = false;
     if (EBOOK_REMOVE && EBOOK_REMOVE !== saved.archivo) { removeEbookFile(EBOOK_REMOVE); EBOOK_REMOVE = ''; }
     if (EBOOK_PENDING) {
       btn.textContent = 'Subiendo archivo…'; toast('Subiendo ' + EBOOK_PENDING.name + '…');
@@ -1829,15 +2593,16 @@ $('#book-form').addEventListener('submit', async e => {
       } catch (err) { msg = 'Libro guardado, pero el archivo no se subió: ' + storageHelp(err); warn = true; }
     }
     $('#dlg-book').close(); renderAll(); toast(msg, warn);
+    if (i === -1 && S.section !== dest) goSection(dest);
   } finally { btn.disabled = false; btn.textContent = 'Guardar'; }
 });
 
 /* ===== Préstamos ===== */
 function openLoanForm(bookId) {
   const f = $('#loan-form'); f.reset();
-  const avail = S.books.filter(b => !activeLoan(b.id) && b.estado !== 'Deseado').sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+  const avail = S.books.filter(b => !isWish(b) && !activeLoan(b.id) && b.estado !== 'Deseado').sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   if (!avail.length) return toast('No hay libros disponibles para prestar');
-  $('#loan-book').innerHTML = avail.map(b => `<option value="${b.id}">${esc(b.titulo)}${b.autor ? ' · ' + esc(b.autor) : ''}</option>`).join('');
+  $('#loan-book').innerHTML = avail.map(b => `<option value="${b.id}">${tipoOf(b) === 'libro' ? '' : (tipoOf(b) === 'vinilo' ? '💿 ' : '🎲 ')}${esc(b.titulo)}${b.autor ? ' · ' + esc(b.autor) : ''}</option>`).join('');
   if (bookId) $('#loan-book').value = bookId;
   f.elements.fechaPrestamo.value = today();
   const d = new Date(); d.setDate(d.getDate() + 30); f.elements.fechaPrevista.value = d.toISOString().slice(0, 10);
@@ -1877,11 +2642,12 @@ $('#view-prestamos').addEventListener('click', async e => {
 
 /* ===== Estadísticas ===== */
 function renderStats() {
-  const read = S.books.filter(b => b.estado === 'Leído');
+  const B = libBooks();
+  const read = B.filter(b => b.estado === 'Leído');
   const y = String(new Date().getFullYear());
   const readY = read.filter(b => (b.fin || '').startsWith(y));
   const pagesY = readY.reduce((s, b) => s + (+b.paginas || 0), 0);
-  const rated = S.books.filter(b => +b.valoracion);
+  const rated = B.filter(b => +b.valoracion);
   const avg = rated.length ? (rated.reduce((s, b) => s + +b.valoracion, 0) / rated.length).toFixed(1) : '—';
   const meta = +S.config.metaAnual || 12, pct = Math.min(100, Math.round(100 * readY.length / meta));
   const durations = read.filter(b => b.inicio && b.fin).map(b => (new Date(b.fin) - new Date(b.inicio)) / 864e5).filter(d => d >= 0);
@@ -1897,7 +2663,7 @@ function renderStats() {
     const arr = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, n); const mx = arr[0]?.[1] || 1;
     return arr.length ? arr.map(([k, v]) => `<div class="hbar"><div class="lbl" title="${esc(k)}">${esc(k)}</div><div class="track"><div class="fill" style="width:${100 * v / mx}%"></div></div><div>${v}</div></div>`).join('') : '<p class="muted">Aún no hay libros leídos.</p>';
   };
-  const reading = S.books.filter(b => b.estado === 'Leyendo');
+  const reading = B.filter(b => b.estado === 'Leyendo');
 
   $('#stats').innerHTML = `
     <div class="panel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Reto de lectura ${y}</h3>
@@ -1905,12 +2671,12 @@ function renderStats() {
       <div class="goal"><i style="width:${pct}%"></i></div>
       <div class="muted">${readY.length} de ${meta} libros (${pct}%)${readY.length < meta ? ` · te quedan ${meta - readY.length}` : ' · ¡meta cumplida! 🎉'}</div></div>
     <div class="stats">
-      <div class="stat"><div class="n">${S.books.filter(b => b.estado !== 'Deseado').length}</div><div class="l">libros en la biblioteca</div></div>
+      <div class="stat"><div class="n">${B.filter(b => b.estado !== 'Deseado').length}</div><div class="l">libros en la biblioteca</div></div>
       <div class="stat"><div class="n">${read.length}</div><div class="l">leídos en total</div></div>
       <div class="stat"><div class="n">${pagesY.toLocaleString('es-ES')}</div><div class="l">páginas leídas en ${y}</div></div>
       <div class="stat"><div class="n">${avg}</div><div class="l">valoración media</div></div>
       <div class="stat"><div class="n">${avgDays}</div><div class="l">días de media por libro</div></div>
-      <div class="stat"><div class="n">${S.books.filter(b => b.estado === 'Pendiente').length}</div><div class="l">pendientes de leer</div></div>
+      <div class="stat"><div class="n">${B.filter(b => b.estado === 'Pendiente').length}</div><div class="l">pendientes de leer</div></div>
     </div>
     ${reading.length ? `<div class="panel"><h3>Leyendo ahora</h3>${reading.map(b => { const p = +b.paginas ? Math.round(100 * (+b.progreso || 0) / +b.paginas) : 0; return `<div class="hbar" style="cursor:pointer" data-id="${b.id}"><div class="lbl"><b>${esc(b.titulo)}</b></div><div class="track"><div class="fill" style="width:${p}%;background:var(--gold)"></div></div><div>${p}%</div></div>`; }).join('')}</div>` : ''}
     <div class="panel"><h3>Libros terminados por mes (${y})</h3>${bars(months, byMonth)}</div>
@@ -1924,9 +2690,40 @@ function renderStats() {
 /* ===== Eventos generales ===== */
 $$('nav button').forEach(btn => btn.onclick = () => {
   $$('nav button').forEach(b => b.classList.toggle('on', b === btn));
+  S.libView = btn.dataset.view;
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + btn.dataset.view));
 });
-$('#btn-add').onclick = () => openBookForm();
+$('#btn-add').onclick = () => openChooser(false);
+$$('[data-ico]').forEach(el => el.insertAdjacentHTML('afterbegin', ico(el.dataset.ico)));
+$('.secbar').onclick = e => { const b = e.target.closest('[data-sec]'); if (b) goSection(b.dataset.sec); };
+$('#home-tiles').onclick = e => { const b = e.target.closest('[data-sec]'); if (b) goSection(b.dataset.sec); };
+$('.brand').onclick = () => goSection('home');
+$('.brand').setAttribute('role', 'link'); $('.brand').title = 'Inicio';
+document.addEventListener('click', e => {
+  const n = e.target.closest('[data-new]'); if (n) return openBookForm(null, { tipo: n.dataset.new });
+  if (e.target.closest('[data-new-wish]')) return openChooser(false, true);
+});
+['vinilo', 'juego'].forEach(t => {
+  const c = COL[t], R = () => t === 'vinilo' ? renderVinilos() : renderJuegos();
+  [c.q, c.sort, c.group].forEach(sel => $(sel).addEventListener('input', R));
+  const sv = localStorage.getItem(c.key + '.sort'), gv = localStorage.getItem(c.key + '.group');
+  if (sv) $(c.sort).value = sv; if (gv) $(c.group).value = gv;
+  $(c.sort).addEventListener('change', () => localStorage.setItem(c.key + '.sort', $(c.sort).value));
+  $(c.group).addEventListener('change', () => localStorage.setItem(c.key + '.group', $(c.group).value));
+  $(c.chips).onclick = e => { const b = e.target.closest('[data-chip]'); if (b) { c.chip = b.dataset.chip; R(); } };
+  $(c.seg).onclick = e => { const b = e.target.closest('[data-l]'); if (b) setColLayout(t, b.dataset.l); };
+  $(c.out).onclick = e => { const el = e.target.closest('[data-id]'); if (el) openDetail(el.dataset.id); };
+  setColLayout(t, localStorage.getItem(c.key + '.layout') || c.layout);
+});
+['#cq', '#c-sort'].forEach(sel => $(sel).addEventListener('input', renderCompras));
+$('#c-chips').onclick = e => { const b = e.target.closest('[data-chip]'); if (b) { COMPRA.chip = b.dataset.chip; renderCompras(); } };
+$('#com-list').addEventListener('click', e => {
+  if (e.target.closest('[data-stop]')) return;
+  const buy = e.target.closest('[data-buy]'); if (buy) { e.stopPropagation(); return markBought(buy.dataset.buy, buy.closest('.wcard')); }
+  const c = e.target.closest('[data-id]'); if (c) openDetail(c.dataset.id);
+});
+$('#com-list').addEventListener('keydown', e => { const c = e.target.closest('.wcard'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetail(c.dataset.id); } });
+goSection('home', false);
 $('#btn-print').onclick = () => {
   const list = filtered().filter(b => b.estado !== 'Deseado');
   if (!list.length) return toast('No hay libros que imprimir');

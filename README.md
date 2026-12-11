@@ -15,6 +15,14 @@ Catálogo personal de libros y lecturas, inspirado en Koha pero mucho más senci
 - Tejuelos para imprimir.
 - Exportar e importar (JSON, CSV y exportación de Goodreads).
 
+## Biblioteca, vinilos, juegos y futuras compras
+
+- **Pantalla de inicio**: al abrir la app eliges qué ver: Biblioteca, Vinilos, Juegos o Futuras compras. La barra de secciones (bajo la cabecera) y el título de la app llevan siempre de vuelta.
+- **Añadir**: el botón «+ Añadir» (y 📷) pregunta primero qué es (libro, vinilo o juego) y si **lo tienes** o es una **futura compra**. Según eso va a su estantería o a la lista de compras. En el formulario se puede cambiar con los botones de arriba.
+- **Vinilos**: cajón de discos con separadores A–Z (por artista, sin «The/Los/El…»), al pasar por encima sale el disco. También vista de portadas y lista. Campos: artista, sello, formato (LP, doble LP, EP, single 7"…), velocidad, estado del disco (escala Goldmine) y canciones. Búsqueda automática en **MusicBrainz** por código de barras, nº de catálogo o artista + título, con portada de Cover Art Archive.
+- **Juegos**: cajas en baldas (el tamaño depende del tipo: mesa, cartas, rol, puzle, videojuego…), con jugadores, duración y edad, y un filtro «¿Cuántos jugáis?». Búsqueda por nombre en **Wikidata**.
+- **Futuras compras**: tarjetas agrupadas por prioridad (alta, media, baja) con precio aproximado, enlace a la tienda y total estimado. El botón **«✓ Comprado»** lo pasa solo a su estantería (si ya tenías ese mismo código, suma un ejemplar).
+
 ## Escanear el ISBN con la cámara
 
 Pulsa 📷 (en la cabecera o junto al campo ISBN) y apunta al código de barras de la contracubierta. Al leerlo, la app rellena el ISBN y busca los datos y la portada.
