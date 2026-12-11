@@ -381,6 +381,12 @@
   .pick-own button:hover, .pick-own button:focus-visible { border-color: var(--gold); transform: translateY(-2px); outline: none; }
   .pick-own button b { font-size: 16px; display: flex; gap: 8px; align-items: center; } .pick-own button span { font-size: 13px; color: var(--slate); }
   .pick-own button.pref { border-color: var(--gold); box-shadow: 0 0 0 3px var(--tint); }
+  .photo-box { grid-column: span 6; display: flex; gap: 12px; align-items: flex-start; border: 1px dashed var(--gold); border-radius: 10px; padding: 10px; background: rgba(199,156,90,.06); }
+  .photo-box img { width: 84px; height: 84px; object-fit: cover; border-radius: 6px; flex: none; background: var(--gray); }
+  .photo-box .photo-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .photo-box .chips { margin: 0; } .photo-box .chip { font-size: 12px; }
+  .form label.photo-use { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--ink); grid-column: auto; }
+  .results .rh { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin: 4px 0 0; }
   .type-row { grid-column: span 6; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 2px; }
   .type-row .seg button { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; padding: 6px 11px; }
   @media (max-width: 640px) {
@@ -594,8 +600,15 @@
           <div class="isbn-row">
             <input id="in-ext" placeholder="p. ej. Cien años de soledad García Márquez">
             <button type="button" class="btn" id="btn-ext">Buscar</button>
+            <button type="button" class="btn" id="btn-photo" title="Hacer una foto de la portada y reconocer el título" hidden>📸 Foto</button>
           </div>
+          <input type="file" id="in-photo" accept="image/*" capture="environment" hidden>
         </label>
+        <div class="s6 photo-box" id="photo-box" hidden>
+          <img id="photo-prev" alt="Tu foto de la portada">
+          <div class="photo-info"><div id="photo-status" class="muted">…</div><div class="chips" id="photo-chips"></div>
+            <label class="photo-use"><input type="checkbox" id="photo-use"> Usar mi foto como portada</label></div>
+        </div>
         <div class="results" id="ext-results"></div>
 
         <div class="section-t" data-l="sec1">Datos bibliográficos</div>
@@ -737,6 +750,15 @@
           <input id="in-gbkey" placeholder="Clave de Google Books (opcional)" autocomplete="off" style="flex:1;min-width:200px">
           <button class="btn small" id="btn-gbkey">Guardar</button>
         </div>
+      </div>
+      <div class="panel">
+        <h3>Búsqueda de vinilos y juegos</h3>
+        <p>Vinilos: MusicBrainz, Deezer y Apple Music (sin clave). Si pegas tu token personal gratuito de Discogs (discogs.com › Ajustes › Desarrolladores › «Generate new token»), también se busca en Discogs, la mayor base de datos de ediciones en vinilo.</p>
+        <div class="row">
+          <input id="in-discogs" placeholder="Token de Discogs (opcional)" autocomplete="off" style="flex:1;min-width:200px">
+          <button class="btn small" id="btn-discogs">Guardar</button>
+        </div>
+        <p style="margin-top:10px">Juegos: Wikidata, Wikipedia y Open Products Facts. Con la función «catalogos» instalada en tu Supabase se añaden UPCitemdb (códigos de barras) y, si le pones un token de BoardGameGeek, BoardGameGeek (ver README).</p>
       </div>
     </div>
   </div>
@@ -1911,8 +1933,8 @@ $('#dlg-new').addEventListener('keydown', e => {
 
 /* --- Formulario según el tipo --- */
 const FORM_TXT = {
-  code: { libro: 'ISBN (rellena el resto automáticamente)', vinilo: 'Código de barras o nº de catálogo (rellena el resto automáticamente)', juego: 'Código de barras (opcional)' },
-  ext: { libro: '¿Sin ISBN? Busca por título o autor', vinilo: '¿Sin código? Busca por artista y título', juego: 'Busca el juego por su nombre' },
+  code: { libro: 'ISBN (rellena el resto automáticamente)', vinilo: 'Código de barras o nº de catálogo (rellena el resto automáticamente)', juego: 'Código de barras (rellena el resto automáticamente)' },
+  ext: { libro: '¿Sin ISBN? Busca por título o autor', vinilo: '¿Sin código? Busca por artista y título, o haz una foto de la portada', juego: '¿Sin código? Busca por el nombre, o haz una foto de la portada' },
   sec1: { libro: 'Datos bibliográficos', vinilo: 'Datos del disco', juego: 'Datos del juego' },
   autor: { libro: 'Autor/es (varios: sepáralos con ;)', vinilo: 'Artista / grupo', juego: 'Autor/a, diseñador/a o estudio' },
   editorial: { libro: 'Editorial', vinilo: 'Sello discográfico', juego: 'Editorial / distribuidora' },
@@ -1941,7 +1963,7 @@ function setFormType(tipo, compra) {
   $('#in-isbn').placeholder = PH.isbn[tipo]; $('#in-ext').placeholder = PH.ext[tipo]; f.elements.autor.placeholder = PH.autor[tipo];
   $('#in-isbn').inputMode = tipo === 'vinilo' ? 'text' : 'numeric';
   $('#in-genero2').placeholder = PH.genero[tipo] || '';
-  $('#btn-lookup').hidden = tipo === 'juego'; $('#btn-lookup').textContent = tipo === 'libro' ? 'Buscar ISBN' : 'Buscar código';
+  $('#btn-lookup').hidden = false; $('#btn-lookup').textContent = tipo === 'libro' ? 'Buscar ISBN' : 'Buscar código'; $('#btn-photo').hidden = tipo === 'libro';
   $$('#f-tipo [data-tipo]').forEach(b => { b.classList.toggle('on', b.dataset.tipo === tipo); b.setAttribute('aria-checked', String(b.dataset.tipo === tipo)); });
   $$('#f-compra [data-compra]').forEach(b => { b.classList.toggle('on', (b.dataset.compra === '1') === !!compra); b.setAttribute('aria-checked', String((b.dataset.compra === '1') === !!compra)); });
   const vals = l => [...new Set(l)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'es'));
@@ -2000,33 +2022,127 @@ async function mbDetails(mbid) {
   return out;
 }
 const luq = s => String(s || '').replace(/[+\-&|!(){}\[\]^"~*?:\\\/]/g, ' ').replace(/\s+/g, ' ').trim();
+/* --- Utilidades para fuentes externas --- */
+/* JSONP: para servicios que no permiten CORS pero aceptan «callback» (iTunes, Deezer) */
+function jsonp(url, ms) {
+  return new Promise(res => {
+    const cb = '__jp' + Math.random().toString(36).slice(2), s = document.createElement('script');
+    const done = d => { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); res(d); };
+    const t = setTimeout(() => done(null), ms || 9000);
+    window[cb] = d => done(d); s.onerror = () => done(null);
+    s.src = url + (url.includes('?') ? '&' : '?') + (url.includes('deezer.com') ? 'output=jsonp&callback=' : 'callback=') + cb;
+    document.head.appendChild(s);
+  });
+}
+/* Llama a la función «catalogos» de tu Supabase con otros parámetros (juegos: ean, bgg) */
+async function catalogosFn(params) {
+  const cfg = serverCfg(); if (!cfg || CATALOGOS_OFF) return null;
+  let token = cfg.key;
+  try { const { data } = SB ? await SB.auth.getSession() : { data: {} }; if (data && data.session && data.session.access_token) token = data.session.access_token; } catch (e) {}
+  try {
+    const r = await fetch(cfg.url.replace(/\/$/, '') + '/functions/v1/catalogos?' + new URLSearchParams(params), { headers: { apikey: cfg.key, Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout ? AbortSignal.timeout(14000) : undefined });
+    if (r.status === 404) { CATALOGOS_OFF = true; return null; }
+    return r.ok ? await r.json() : null;
+  } catch (e) { if (e && e.name === 'TypeError' && navigator.onLine !== false) CATALOGOS_OFF = true; return null; }
+}
+const discogsToken = () => (DB.config && DB.config.discogsToken) || '';
+const cleanAlbum = t => String(t || '').replace(/\s*[([](?:\d{4} )?(?:remaster(?:ed)?|deluxe|expanded|legacy|edition|edición|version|versión)[^)\]]*[)\]]/ig, '').trim();
+const strip_ = o => { const c = {}; Object.keys(o).forEach(k => { if (k[0] !== '_' && o[k] !== undefined && o[k] !== '') c[k] = o[k]; }); return c; };
+const mergeInto = (base, ...others) => { others.filter(Boolean).forEach(o => Object.keys(o).forEach(k => { if (o[k] && !base[k]) base[k] = o[k]; })); return base; };
+
+/* --- Vinilos: iTunes / Apple Music --- */
+const itunesArt = u => String(u || '').replace(/\/\d+x\d+bb\./, '/600x600bb.');
+function itunesAlbum(r) {
+  return { titulo: r.collectionName || '', autor: r.artistName || '', anio: yearOf(r.releaseDate), genero: r.primaryGenreName || '', portada: itunesArt(r.artworkUrl100),
+    _src: 'itunes', _id: r.collectionId, _thumb: r.artworkUrl100 || '', _info: [r.artistName, yearOf(r.releaseDate), r.trackCount ? r.trackCount + ' canciones' : '', 'Apple Music'].filter(Boolean).join(' · ') };
+}
+async function itunesTracks(id) {
+  const d = await jsonp('https://itunes.apple.com/lookup?entity=song&limit=200&id=' + id); const songs = ((d && d.results) || []).filter(x => x.wrapperType === 'track');
+  const many = new Set(songs.map(s => s.discNumber)).size > 1;
+  return songs.map(s => `${many ? s.discNumber + '-' : ''}${s.trackNumber}. ${s.trackName}${s.trackTimeMillis ? ' (' + mmss(s.trackTimeMillis) + ')' : ''}`).join('\n');
+}
+async function itunesUpc(code) { const d = await jsonp('https://itunes.apple.com/lookup?upc=' + code); const a = ((d && d.results) || []).find(x => x.wrapperType === 'collection'); if (!a) return null; const o = itunesAlbum(a); o.pistas = await itunesTracks(a.collectionId); return o; }
+async function itunesSearch(q) { const d = await jsonp('https://itunes.apple.com/search?entity=album&limit=6&country=es&term=' + encodeURIComponent(q)); return ((d && d.results) || []).map(itunesAlbum); }
+
+/* --- Vinilos: Deezer --- */
+function deezerAlbum(a) {
+  return { titulo: a.title || '', autor: (a.artist && a.artist.name) || '', portada: a.cover_xl || a.cover_big || '', anio: yearOf(a.release_date),
+    _src: 'deezer', _id: a.id, _thumb: a.cover_medium || a.cover || '', _info: [(a.artist && a.artist.name), yearOf(a.release_date), a.nb_tracks ? a.nb_tracks + ' canciones' : '', 'Deezer'].filter(Boolean).join(' · ') };
+}
+async function deezerDetails(id) {
+  const a = await jsonp('https://api.deezer.com/album/' + id); if (!a || a.error) return null;
+  const o = deezerAlbum(a); o.editorial = a.label || ''; o.genero = ((a.genres && a.genres.data) || []).map(g => g.name).slice(0, 2).join(', '); if (a.upc) o.isbn = a.upc;
+  const tr = (a.tracks && a.tracks.data) || []; const many = new Set(tr.map(t => t.disk_number)).size > 1;
+  o.pistas = tr.map((t, i) => `${i + 1}. ${t.title}${t.duration ? ' (' + mmss(t.duration * 1000) + ')' : ''}`).join('\n');
+  if (many) o.pistas = tr.map(t => `${t.disk_number}-${t.track_position}. ${t.title}${t.duration ? ' (' + mmss(t.duration * 1000) + ')' : ''}`).join('\n');
+  return o;
+}
+async function deezerUpc(code) { for (const c of [...new Set([code, code.replace(/^0+/, ''), code.length === 12 ? '0' + code : ''])].filter(Boolean)) { const a = await jsonp('https://api.deezer.com/album/upc:' + c); if (a && !a.error && a.id) return deezerDetails(a.id); } return null; }
+async function deezerSearch(q) { const d = await jsonp('https://api.deezer.com/search/album?limit=6&q=' + encodeURIComponent(q)); return ((d && d.data) || []).map(deezerAlbum); }
+
+/* --- Vinilos: Discogs (necesita tu token personal gratuito, en 👤 Cuenta) --- */
+const DISCOGS_FMT = f => { const s = (f || []).join(' '); return /7"/.test(s) ? 'Single 7"' : /10"/.test(s) ? '10"' : /Box Set/i.test(s) ? 'Box set' : /2xLP|2 x Vinyl/i.test(s) ? 'Doble LP' : /\bEP\b/.test(s) ? 'EP' : /LP|Vinyl|12"/i.test(s) ? 'LP 12"' : /CD/.test(s) ? 'CD' : /Cass/i.test(s) ? 'Casete' : ''; };
+async function discogsGet(path) { const t = discogsToken(); if (!t) return null; return fetchJson('https://api.discogs.com/' + path + (path.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(t), 10000); }
+function discogsHit(r) {
+  const [art, ...tit] = String(r.title || '').split(' - '); const fmt = DISCOGS_FMT(r.format);
+  return { titulo: tit.join(' - ') || r.title, autor: tit.length ? art.replace(/\s*\(\d+\)$/, '') : '', anio: r.year || '', editorial: (r.label || [])[0] || '', formato: fmt, rpm: /7"/.test(fmt) ? '45' : fmt && !/CD|Casete/.test(fmt) ? '33⅓' : '',
+    genero: [].concat(r.style || [], r.genre || []).slice(0, 2).join(', '), portada: r.cover_image && !/spacer\.gif/.test(r.cover_image) ? r.cover_image : '',
+    _src: 'discogs', _id: r.id, _thumb: r.thumb || '', _info: [tit.length ? art : '', r.year, (r.format || []).slice(0, 3).join(', '), r.country, [(r.label || [])[0], r.catno].filter(Boolean).join(' '), 'Discogs'].filter(Boolean).join(' · ') };
+}
+async function discogsDetails(id) {
+  const r = await discogsGet('releases/' + id); if (!r || !r.id) return null;
+  const fmt = DISCOGS_FMT((r.formats || []).flatMap(f => [f.name, ...(f.descriptions || []), f.qty > 1 ? f.qty + 'x' + f.name : '']));
+  return { titulo: r.title, autor: (r.artists || []).map(a => a.name.replace(/\s*\(\d+\)$/, '') + (a.join ? ' ' + a.join + ' ' : '')).join('').replace(/\s+,/g, ',').trim(), anio: r.year ? String(r.year) : yearOf(r.released),
+    editorial: ((r.labels || [])[0] || {}).name || '', formato: fmt, rpm: /7"/.test(fmt) ? '45' : fmt && !/CD|Casete/.test(fmt) ? '33⅓' : '',
+    genero: [].concat(r.styles || [], r.genres || []).slice(0, 2).join(', '), portada: ((r.images || []).find(i => i.type === 'primary') || (r.images || [])[0] || {}).uri || '',
+    pistas: (r.tracklist || []).filter(t => t.type_ !== 'heading').map(t => `${t.position ? t.position + '. ' : ''}${t.title}${t.duration ? ' (' + t.duration + ')' : ''}`).join('\n'),
+    isbn: ((r.identifiers || []).find(i => i.type === 'Barcode') || {}).value || '' };
+}
+async function discogsBarcode(code) { const s = await discogsGet('database/search?type=release&per_page=5&barcode=' + code); const r = s && s.results && s.results[0]; return r ? (await discogsDetails(r.id)) || discogsHit(r) : null; }
+async function discogsSearch(q) { const s = await discogsGet('database/search?type=release&format=Vinyl&per_page=8&q=' + encodeURIComponent(q)); return ((s && s.results) || []).map(discogsHit); }
+
+/* --- Vinilos: búsqueda combinada --- */
 async function vinylLookup(code) {
-  const d = String(code || '').replace(/\D/g, '');
-  let q;
-  if (d.length >= 8 && d.length <= 14 && d.length === String(code).replace(/[\s-]/g, '').length) q = 'barcode:(' + [...new Set([d, d.replace(/^0+/, ''), d.length === 12 ? '0' + d : d])].join(' OR ') + ')';
-  else q = 'catno:"' + luq(code) + '"';
-  const s = await mbGet('release?limit=10&query=' + encodeURIComponent(q));
-  const rels = (s && s.releases) || [];
-  if (!rels.length) throw new Error(`No encuentro «${code}» en MusicBrainz. Prueba a buscar por artista y título.`);
-  rels.sort((a, b) => (/vinyl/i.test(JSON.stringify(b.media || [])) - /vinyl/i.test(JSON.stringify(a.media || []))));
-  const det = await mbDetails(rels[0].id) || mbBasic(rels[0]);
-  if (!det.isbn) det.isbn = code;
-  return det;
+  const raw = String(code || '').trim(), d = raw.replace(/\D/g, '');
+  const isBar = d.length >= 8 && d.length <= 14 && d.length === raw.replace(/[\s-]/g, '').length;
+  const mb = (async () => {
+    const q = isBar ? 'barcode:(' + [...new Set([d, d.replace(/^0+/, ''), d.length === 12 ? '0' + d : d])].join(' OR ') + ')' : 'catno:"' + luq(raw) + '"';
+    const s = await mbGet('release?limit=10&query=' + encodeURIComponent(q)); const rels = (s && s.releases) || []; if (!rels.length) return null;
+    rels.sort((a, b) => (/vinyl/i.test(JSON.stringify(b.media || [])) - /vinyl/i.test(JSON.stringify(a.media || []))));
+    return (await mbDetails(rels[0].id)) || mbBasic(rels[0]);
+  })().catch(() => null);
+  const dc = (isBar ? discogsBarcode(d) : discogsGet('database/search?type=release&per_page=5&catno=' + encodeURIComponent(raw)).then(s => s && s.results && s.results[0] ? discogsDetails(s.results[0].id) : null)).catch(() => null);
+  const it = isBar ? itunesUpc(d).catch(() => null) : null, dz = isBar ? deezerUpc(d).catch(() => null) : null;
+  const [a, b, c, e] = await Promise.all([mb, dc, it, dz]);
+  const names = [a && 'MusicBrainz', b && 'Discogs', c && 'Apple Music', e && 'Deezer'].filter(Boolean);
+  if (!names.length) throw new Error(`No encuentro «${raw}» en MusicBrainz${discogsToken() ? ', Discogs' : ''}, Apple Music ni Deezer. Prueba con la foto de la portada o busca por artista y título.`);
+  const out = mergeInto({}, a && strip_(a), b, c && strip_(c), e && strip_(e));
+  out.titulo = cleanAlbum(out.titulo) || out.titulo;
+  if (!out.isbn) out.isbn = raw; out._fuentes = names.join(', ');
+  return out;
 }
 async function vinylSearch(q) {
   const qq = luq(q); if (!qq) return [];
-  const s = await mbGet('release?limit=25&dismax=true&query=' + encodeURIComponent(qq));
-  const rels = (s && s.releases) || [];
-  const isVinyl = r => /vinyl|12"|7"|10"/i.test((r.media || []).map(m => m.format).join(' '));
-  rels.sort((a, b) => (b.score || 0) - (a.score || 0) || isVinyl(b) - isVinyl(a));
-  const top = rels.filter(r => (r.score || 0) >= ((rels[0] || {}).score || 0) - 15);
-  const seen = new Set();
-  return top.sort((a, b) => isVinyl(b) - isVinyl(a)).map(mbBasic).filter(r => { const k = [r.titulo, r.autor, r.anio, r._pais, r._media, r._catno].join('|'); return !seen.has(k) && seen.add(k); }).slice(0, 12).map(r => Object.assign(r, {
-    _thumb: `https://coverartarchive.org/release/${r._mbid}/front-250`, _info: [r.autor, r.anio, r._media || r.formato, r._pais, [r.editorial, r._catno].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
-  }));
+  const mb = mbGet('release?limit=25&dismax=true&query=' + encodeURIComponent(qq)).then(s => {
+    const rels = (s && s.releases) || [], isVinyl = r => /vinyl|12"|7"|10"/i.test((r.media || []).map(m => m.format).join(' '));
+    rels.sort((a, b) => (b.score || 0) - (a.score || 0) || isVinyl(b) - isVinyl(a));
+    const top = rels.filter(r => (r.score || 0) >= ((rels[0] || {}).score || 0) - 15), seen = new Set();
+    return top.sort((a, b) => isVinyl(b) - isVinyl(a)).map(mbBasic).filter(r => { const k = [r.titulo, r.autor, r.anio, r._pais, r._media, r._catno].join('|'); return !seen.has(k) && seen.add(k); }).slice(0, 8)
+      .map(r => Object.assign(r, { _src: 'mb', _thumb: `https://coverartarchive.org/release/${r._mbid}/front-250`, _info: [r.autor, r.anio, r._media || r.formato, r._pais, [r.editorial, r._catno].filter(Boolean).join(' '), 'MusicBrainz'].filter(Boolean).join(' · ') }));
+  }).catch(() => []);
+  const lists = await Promise.all([mb, discogsSearch(qq).catch(() => []), deezerSearch(qq).catch(() => []), itunesSearch(qq).catch(() => [])]);
+  return [].concat(lists[1].slice(0, 6), lists[0], lists[2].slice(0, 4), lists[3].slice(0, 4));
+}
+/* Al elegir un resultado: completa con los detalles de su fuente (canciones, sello, portada grande) */
+async function vinylDetails(r) {
+  if (r._src === 'mb' && r._mbid) return mbDetails(r._mbid);
+  if (r._src === 'discogs') return discogsDetails(r._id);
+  if (r._src === 'deezer') return deezerDetails(r._id);
+  if (r._src === 'itunes') return { pistas: await itunesTracks(r._id) };
+  return null;
 }
 
-/* --- Búsqueda de juegos: Wikidata --- */
+/* --- Juegos: Wikidata + Wikipedia (+ BoardGameGeek y UPCitemdb a través de tu Supabase) --- */
 const WD = 'https://www.wikidata.org/w/api.php?origin=*&format=json&';
 const wdIds = (e, p) => ((e.claims || {})[p] || []).map(c => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean).map(v => v.id || v);
 const wdAmount = (e, p) => { const v = wdIds(e, p)[0]; return v && v.amount ? { n: Math.round(Math.abs(parseFloat(v.amount))), unit: String(v.unit || '').split('/').pop() } : null; };
@@ -2034,13 +2150,14 @@ const wdLabel = e => e && ((e.labels || {}).es || (e.labels || {}).en || {}).val
 const wdDesc = e => e && ((e.descriptions || {}).es || (e.descriptions || {}).en || {}).value || '';
 const GAME_IDS = new Set(['Q131436', 'Q3244175', 'Q7889', 'Q142714', 'Q1643932', 'Q1153826', 'Q11410', 'Q1047337', 'Q839864']);
 const GAME_RE = /juego|game|jeu|jogo|gioco|spiel|puzzle|puzle|rompecabezas/i;
-async function gameSearch(q) {
-  const [s1, s2] = await Promise.all(['es', 'en'].map(l => fetchJson(WD + `action=wbsearchentities&type=item&limit=20&language=${l}&uselang=es&search=` + encodeURIComponent(q))));
-  const seenId = new Set(), hits = [].concat((s1 && s1.search) || [], (s2 && s2.search) || []).filter(h => !seenId.has(h.id) && seenId.add(h.id)).slice(0, 40);
-  if (!hits.length) return [];
+async function wikiSearchIds(q, lang) {
+  const r = await fetchJson(`https://${lang}.wikipedia.org/w/api.php?origin=*&format=json&action=query&generator=search&gsrlimit=8&prop=pageprops&ppprop=wikibase_item&gsrsearch=` + encodeURIComponent(q));
+  return Object.values((r && r.query && r.query.pages) || {}).sort((a, b) => a.index - b.index).map(p => p.pageprops && p.pageprops.wikibase_item).filter(Boolean);
+}
+async function gameEntities(ids) {
   const E = {};
-  for (let i = 0; i < hits.length; i += 50) { const r = await fetchJson(WD + 'action=wbgetentities&props=claims|labels|descriptions&languages=es|en&ids=' + hits.slice(i, i + 50).map(h => h.id).join('|')); Object.assign(E, (r && r.entities) || {}); }
-  const games = hits.map(h => E[h.id]).filter(e => e && (wdIds(e, 'P31').some(id => GAME_IDS.has(id)) || GAME_RE.test(wdDesc(e)) || wdIds(e, 'P1872').length))
+  for (let i = 0; i < ids.length; i += 50) { const r = await fetchJson(WD + 'action=wbgetentities&props=claims|labels|descriptions|sitelinks&languages=es|en&ids=' + ids.slice(i, i + 50).join('|')); Object.assign(E, (r && r.entities) || {}); }
+  const games = ids.map(id => E[id]).filter(e => e && (wdIds(e, 'P31').some(id => GAME_IDS.has(id)) || GAME_RE.test(wdDesc(e)) || wdIds(e, 'P1872').length))
     .sort((a, b) => wdIds(b, 'P1872').length - wdIds(a, 'P1872').length).slice(0, 10);
   if (!games.length) return [];
   const refs = [...new Set(games.flatMap(e => ['P287', 'P178', 'P123', 'P400', 'P136', 'P31'].flatMap(p => wdIds(e, p).slice(0, 4))).filter(x => /^Q\d+$/.test(x)))];
@@ -2049,6 +2166,14 @@ async function gameSearch(q) {
     const r = await fetchJson(WD + 'action=wbgetentities&props=labels&languages=es|en&ids=' + refs.slice(i, i + 50).join('|'));
     Object.entries((r && r.entities) || {}).forEach(([k, v]) => L[k] = wdLabel(v));
   }
+  // Portada de Wikipedia (imagen libre del artículo) cuando Wikidata no tiene imagen
+  const pimg = {};
+  for (const lang of ['es', 'en']) {
+    const titles = games.filter(e => !wdIds(e, 'P18').length && !pimg[e.id] && e.sitelinks && e.sitelinks[lang + 'wiki']).map(e => e.sitelinks[lang + 'wiki'].title);
+    if (!titles.length) continue;
+    const r = await fetchJson(`https://${lang}.wikipedia.org/w/api.php?origin=*&format=json&action=query&prop=pageimages&piprop=thumbnail&pithumbsize=500&titles=` + encodeURIComponent(titles.join('|')));
+    Object.values((r && r.query && r.query.pages) || {}).forEach(p => { const e = games.find(g => g.sitelinks && g.sitelinks[lang + 'wiki'] && g.sitelinks[lang + 'wiki'].title === p.title); if (e && p.thumbnail) pimg[e.id] = p.thumbnail.source; });
+  }
   const names = (e, p, n) => wdIds(e, p).slice(0, n || 3).map(x => L[x]).filter(Boolean);
   return games.map(e => {
     const desc = wdDesc(e), kinds = norm(names(e, 'P31', 4).join(' ') + ' ' + desc);
@@ -2056,15 +2181,76 @@ async function gameSearch(q) {
     const date = (wdIds(e, 'P577')[0] || {}).time || '';
     const img = wdIds(e, 'P18')[0];
     const formato = /video ?juego|video ?game|videogame/.test(kinds) ? 'Videojuego' : /rol|role-playing/.test(kinds) ? 'Rol' : /cartas|card game|naipes/.test(kinds) ? 'Cartas' : /puzle|puzzle|rompecabezas/.test(kinds) ? 'Puzle' : /miniatur|wargame/.test(kinds) ? 'Miniaturas' : 'Juego de mesa';
+    const portada = img ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(img) + '?width=500' : pimg[e.id] || '';
     return {
       titulo: wdLabel(e), autor: (names(e, 'P287').length ? names(e, 'P287') : names(e, 'P178')).join('; '), editorial: names(e, 'P123', 2).join(', '),
       anio: (date.match(/^[+-]?(\d{4})/) || [])[1] || '', formato, plataforma: formato === 'Videojuego' ? names(e, 'P400', 3).join(', ') : '',
       jugadores: min ? (max && max.n !== min.n ? `${min.n}-${max.n}` : String(min.n)) : '', duracion: dur ? (dur.unit === 'Q25235' ? dur.n * 60 : dur.n) + ' min' : '',
-      edad: age ? age.n + '+' : '', genero: names(e, 'P136', 2).join(', '),
-      portada: img ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(img) + '?width=500' : '',
-      _thumb: img ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(img) + '?width=120' : '', _info: [desc, min ? '👥 ' + (max && max.n !== min.n ? min.n + '–' + max.n : min.n) : ''].filter(Boolean).join(' · ')
+      edad: age ? age.n + '+' : '', genero: names(e, 'P136', 2).join(', '), portada,
+      _thumb: img ? 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(img) + '?width=120' : portada, _info: [desc, min ? '👥 ' + (max && max.n !== min.n ? min.n + '–' + max.n : min.n) : '', 'Wikidata'].filter(Boolean).join(' · ')
     };
   });
+}
+async function bggSearch(q) {
+  const j = await catalogosFn({ bgg: q }); const items = (j && j.items) || [];
+  return items.map(x => Object.assign(strip_(x), { formato: 'Juego de mesa', _thumb: x.miniatura || x.portada, _info: [x.autor, x.anio, x.jugadores ? '👥 ' + x.jugadores.replace('-', '–') : '', x.duracion, 'BoardGameGeek'].filter(Boolean).join(' · ') }))
+    .map(x => { delete x.fuente; delete x.id; delete x.miniatura; return x; });
+}
+async function gameSearch(q) {
+  const ids = await Promise.all([
+    ...['es', 'en'].map(l => fetchJson(WD + `action=wbsearchentities&type=item&limit=15&language=${l}&uselang=es&search=` + encodeURIComponent(q)).then(s => ((s && s.search) || []).map(h => h.id))),
+    ...['es', 'en'].map(l => wikiSearchIds(q + ' juego', l).catch(() => []))
+  ]);
+  const seen = new Set(), all = [].concat(...ids).filter(id => !seen.has(id) && seen.add(id)).slice(0, 50);
+  const [wd, bgg] = await Promise.all([all.length ? gameEntities(all) : [], bggSearch(q).catch(() => [])]);
+  return [].concat(bgg.slice(0, 6), wd);
+}
+/* Código de barras de un juego: Wikidata (GTIN), Open Products Facts y UPCitemdb; con el nombre del producto se busca el juego */
+const productToQuery = t => String(t || '').replace(/\b(juego de mesa|board ?game|jeu de soci[eé]t[eé]|brettspiel|gioco da tavolo|card game|juego de cartas|edici[oó]n|edition|version|versi[oó]n|español|spanish|castellano|nintendo switch|ps[45]|xbox[\w ]*|pegi ?\d+)\b/ig, ' ').replace(/[()[\]{}\-–:|,/]+/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 6).join(' ');
+async function gameBarcode(code) {
+  const d = String(code).replace(/\D/g, ''); const variants = [...new Set([d, d.replace(/^0+/, ''), d.length === 12 ? '0' + d : ''])].filter(Boolean);
+  const [wd, opf, upc] = await Promise.all([
+    fetchJson(WD + 'action=query&list=search&srlimit=3&srsearch=' + encodeURIComponent(variants.map(v => 'haswbstatement:P3962=' + v).join('|'))).then(r => ((r && r.query && r.query.search) || []).map(x => x.title)).catch(() => []),
+    fetchJson('https://world.openproductsfacts.org/api/v2/product/' + d + '.json?fields=product_name,product_name_es,brands,image_front_url').then(r => r && r.product && (r.product.product_name_es || r.product.product_name) ? { titulo: r.product.product_name_es || r.product.product_name, marca: r.product.brands, portada: r.product.image_front_url, fuente: 'Open Products Facts' } : null).catch(() => null),
+    catalogosFn({ ean: d }).then(j => j && j.items && j.items[0] ? j.items[0] : null).catch(() => null)
+  ]);
+  const exact = wd.length ? await gameEntities(wd) : [];
+  const products = [opf, upc].filter(Boolean);
+  let related = [];
+  if (!exact.length && products.length) related = await gameSearch(productToQuery(products[0].titulo)).catch(() => []);
+  const prodRows = products.map(p => ({ titulo: p.titulo, editorial: p.marca || '', portada: p.portada || '', isbn: d, _thumb: p.portada || '', _info: ['Producto con este código', p.marca, p.fuente].filter(Boolean).join(' · ') }));
+  return { exact, products: prodRows, related, fuentes: [wd.length && 'Wikidata', opf && 'Open Products Facts', upc && 'UPCitemdb'].filter(Boolean) };
+}
+
+/* --- Foto de la portada: se lee el texto con OCR (Tesseract) y se busca el título --- */
+const TESS_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/+esm';
+const PHOTO = { data: '', worker: null, lines: [] };
+async function ocrWorker(progress) {
+  if (PHOTO.worker) return PHOTO.worker;
+  const T = await import(TESS_URL); const mod = T.default || T;
+  PHOTO.worker = await mod.createWorker(['eng', 'spa'], 1, { logger: m => progress && m.status === 'recognizing text' && progress(Math.round((m.progress || 0) * 100)) });
+  return PHOTO.worker;
+}
+async function photoBitmap(file) { return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file)); }
+function scaledCanvas(bmp, max, gray) {
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext('2d'); if (gray) x.filter = 'grayscale(1) contrast(1.4)'; x.drawImage(bmp, 0, 0, c.width, c.height); return c;
+}
+/* Ordena las líneas leídas por tamaño de letra (el título suele ser lo más grande) */
+function titleCandidates(data) {
+  const lines = (data.lines || []).map(l => ({ t: l.text.replace(/[^\p{L}\p{N}'&:!?. -]+/gu, ' ').replace(/\s+/g, ' ').trim(), h: (l.bbox.y1 - l.bbox.y0), c: l.confidence }))
+    .filter(l => l.t.replace(/[^\p{L}]/gu, '').length >= 3 && l.c > 45);
+  lines.sort((a, b) => b.h - a.h);
+  const seen = new Set(); return lines.map(l => l.t).filter(t => { const k = norm(t); return !seen.has(k) && seen.add(k); }).slice(0, 6);
+}
+async function readCoverPhoto(file, onStatus) {
+  const bmp = await photoBitmap(file);
+  PHOTO.data = scaledCanvas(bmp, 420).toDataURL('image/jpeg', 0.72);
+  onStatus('Cargando el lector de texto…');
+  const w = await ocrWorker(p => onStatus('Leyendo el texto de la portada… ' + p + '%'));
+  const r = await w.recognize(scaledCanvas(bmp, 1600, true));
+  return titleCandidates(r.data);
 }
 
 /* ===== Ficha ===== */
@@ -2227,6 +2413,7 @@ function openBookForm(b, opts) {
   setFormType(tipo, compra);
   sigAuto = !b || !b.signatura || b.signatura === makeSignatura(b);
   EBOOK_PENDING = null; EBOOK_REMOVE = ''; refreshEbookBox();
+  PHOTO.data = ''; $('#photo-box').hidden = true; $('#photo-use').checked = false;
   $('#dlg-book').showModal(); showIsbnInfo();
   setTimeout(() => (b ? f.elements.titulo : tipo === 'juego' ? $('#in-ext') : $('#in-isbn')).focus(), 50);
 }
@@ -2254,11 +2441,23 @@ $('#btn-sig').onclick = () => refreshSig(true);
 
 $('#btn-lookup').onclick = async () => {
   const tipo = formTipo();
-  if (tipo === 'juego') { toast('Busca el juego por su nombre para rellenar los datos'); $('#in-ext').focus(); return; }
+  if (tipo === 'juego') {
+    const code = $('#in-isbn').value.replace(/[\s-]/g, ''); if (!code) return toast('Escribe o escanea el código de barras');
+    const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…'; $('#ext-results').innerHTML = '<span class="muted">Buscando el código en Wikidata, Open Products Facts y UPCitemdb…</span>';
+    try {
+      const g = await gameBarcode(code);
+      if (g.exact.length === 1) { applyMeta(strip_(g.exact[0]), false); $('#ext-results').innerHTML = ''; toast('Juego encontrado en Wikidata'); return; }
+      const groups = [['Coincide con el código', g.exact], ['Producto con este código', g.products], ['¿Es alguno de estos juegos?', g.related]].filter(x => x[1].length);
+      if (!groups.length) { $('#ext-results').innerHTML = '<span class="muted">No encuentro ese código. Prueba con 📸 Foto de la portada o escribe el nombre del juego.</span>'; return; }
+      showResults(groups, 'juego');
+      toast('Elige el juego en la lista' + (g.fuentes.length ? ' (' + g.fuentes.join(', ') + ')' : ''));
+    } finally { btn.disabled = false; btn.textContent = 'Buscar código'; }
+    return;
+  }
   if (tipo === 'vinilo') {
     const code = $('#in-isbn').value.trim(); if (!code) return toast('Escribe o escanea el código de barras');
     const btn = $('#btn-lookup'); btn.disabled = true; btn.textContent = 'Buscando…';
-    try { const m = await vinylLookup(code); applyMeta(m, false); toast('Datos encontrados en MusicBrainz' + (m.portada ? '' : ' (sin portada)')); }
+    try { const m = await vinylLookup(code); applyMeta(strip_(m), false); toast('Datos encontrados en ' + m._fuentes + (m.portada ? '' : ' (sin portada)')); }
     catch (e) { toast(e.message || String(e), true); }
     finally { btn.disabled = false; btn.textContent = 'Buscar código'; }
     return;
@@ -2490,27 +2689,53 @@ $('#scan-manual-ok').onclick = () => {
 $('#scan-manual').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#scan-manual-ok').click(); } });
 function fillScanned(code) {
   $('#in-isbn').value = code; showIsbnInfo();
-  if (formTipo() === 'juego') { toast('Código guardado. Ahora busca el juego por su nombre'); $('#in-ext').focus(); } else $('#btn-lookup').click();
+  $('#btn-lookup').click();
 }
 $('#btn-scan').onclick = () => openScanner(fillScanned, formTipo() !== 'libro');
 $('#btn-quickscan').onclick = () => openChooser(true);
 
-$('#btn-ext').onclick = async () => {
-  const q = $('#in-ext').value.trim(); if (!q) return;
-  const box = $('#ext-results'); box.innerHTML = '<span class="muted">Buscando…</span>';
-  const tipo = formTipo();
-  let res = [];
-  try { res = tipo === 'vinilo' ? await vinylSearch(q) : tipo === 'juego' ? await gameSearch(q) : await api('searchExternal', q); } catch (e) { res = []; }
-  if (!res.length) { box.innerHTML = `<span class="muted">Sin resultados${tipo === 'libro' ? '' : ' en ' + (tipo === 'vinilo' ? 'MusicBrainz' : 'Wikidata')}. Puedes rellenar los datos a mano.</span>`; return; }
+/* Lista de resultados (agrupados) bajo la búsqueda; al elegir uno se completa con los detalles de su fuente */
+function showResults(groups, tipo) {
+  const box = $('#ext-results'), flat = [];
   const sq = tipo === 'libro' ? '' : ' style="height:40px;width:40px"';
-  box.innerHTML = res.map((r, i) => { const th = r._thumb || (r.portada ? r.portada.replace('-L.', '-S.') : ''); return `<div class="result" data-i="${i}">${th ? `<img${sq} src="${esc(th)}" loading="lazy" onerror="this.style.visibility='hidden'">` : `<img${sq}>`}<div><b>${esc(r.titulo)}</b><br><span class="muted">${esc(r._info || (r.autor + (r.anio ? ' · ' + r.anio : '')))}</span></div></div>`; }).join('');
+  box.innerHTML = groups.map(([h, list]) => (h ? `<div class="rh">${esc(h)}</div>` : '') + list.map(r => { const i = flat.push(r) - 1; const th = r._thumb || (r.portada ? r.portada.replace('-L.', '-S.') : '');
+    return `<div class="result" data-i="${i}">${th ? `<img${sq} src="${esc(th)}" loading="lazy" onerror="this.style.visibility='hidden'">` : `<img${sq}>`}<div><b>${esc(r.titulo)}</b><br><span class="muted">${esc(r._info || ((r.autor || '') + (r.anio ? ' · ' + r.anio : '')))}</span></div></div>`; }).join('')).join('');
   box.onclick = async e => {
     const el = e.target.closest('.result'); if (!el) return;
-    const r = res[+el.dataset.i], clean = {}; Object.keys(r).forEach(k => { if (k[0] !== '_') clean[k] = r[k]; });
-    applyMeta(clean, true); box.innerHTML = ''; toast('Datos aplicados');
-    if (tipo === 'vinilo' && r._mbid) { const d = await mbDetails(r._mbid); if (d) { ['titulo', 'autor', 'formato', 'rpm'].forEach(k => delete d[k]); Object.keys(d).forEach(k => k[0] === '_' && delete d[k]); applyMeta(d, true); toast('Canciones y portada añadidas'); } }
+    const r = flat[+el.dataset.i];
+    applyMeta(strip_(r), true); box.innerHTML = ''; toast('Datos aplicados');
+    if (r.portada && $('#photo-use')) $('#photo-use').checked = false;
+    if (tipo === 'vinilo' && r._src) {
+      const d = await vinylDetails(r).catch(() => null);
+      if (d) { ['titulo', 'autor', 'formato', 'rpm'].forEach(k => delete d[k]); applyMeta(strip_(d), true); if (d.portada && $('#photo-use')) $('#photo-use').checked = false; toast('Canciones y portada añadidas'); }
+    }
   };
+}
+$('#btn-ext').onclick = async () => {
+  const q = $('#in-ext').value.trim(); if (!q) return;
+  const box = $('#ext-results'), tipo = formTipo();
+  box.innerHTML = `<span class="muted">Buscando${tipo === 'vinilo' ? ' en MusicBrainz' + (discogsToken() ? ', Discogs' : '') + ', Deezer y Apple Music' : tipo === 'juego' ? ' en Wikidata, Wikipedia' + (CATALOGOS_OFF ? '' : ' y BoardGameGeek') : ''}…</span>`;
+  let res = [];
+  try { res = tipo === 'vinilo' ? await vinylSearch(q) : tipo === 'juego' ? await gameSearch(q) : await api('searchExternal', q); } catch (e) { res = []; }
+  if (!res.length) { box.innerHTML = `<span class="muted">Sin resultados. Prueba con otras palabras${tipo === 'libro' ? '' : ' o con 📸 Foto'}, o rellena los datos a mano.</span>`; return; }
+  showResults([['', res]], tipo);
 };
+/* 📸 Foto de la portada (juegos y vinilos) */
+$('#btn-photo').onclick = () => $('#in-photo').click();
+$('#in-photo').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const box = $('#photo-box'), st = t => $('#photo-status').textContent = t;
+  box.hidden = false; $('#photo-chips').innerHTML = ''; $('#photo-prev').src = URL.createObjectURL(file); $('#photo-use').checked = true;
+  try {
+    const cands = await readCoverPhoto(file, st);
+    if (!cands.length) { st('No consigo leer el título en la foto. Escríbelo arriba y pulsa Buscar (la foto puede quedarse como portada).'); return; }
+    st('He leído esto en la portada. Toca otra línea si no es el título:');
+    $('#photo-chips').innerHTML = cands.map((c, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-q="${esc(c)}">${esc(c)}</button>`).join('');
+    $('#in-ext').value = cands.slice(0, cands[0].length < 6 && cands[1] ? 2 : 1).join(' ');
+    $('#btn-ext').click();
+  } catch (err) { st('No se pudo leer la foto (' + (err.message || err) + '). Puedes escribir el nombre y usar la foto como portada.'); }
+};
+$('#photo-chips').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; $$('#photo-chips .chip').forEach(c => c.classList.toggle('on', c === b)); $('#in-ext').value = b.dataset.q; $('#btn-ext').click(); };
 $('#in-ext').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-ext').click(); } });
 
 /* ===== Ejemplares: un registro por ISBN; los ejemplares repetidos se cuentan, no se duplican ===== */
@@ -2552,6 +2777,7 @@ $('#book-form').addEventListener('submit', async e => {
   const obj = formObj();
   if (obj.ejemplares && copies(obj) === 1) obj.ejemplares = '';
   if (obj.enlace && !/^[a-z]+:\/\//i.test(obj.enlace)) obj.enlace = 'https://' + obj.enlace;
+  if (PHOTO.data && !$('#photo-box').hidden && $('#photo-use').checked) obj.portada = PHOTO.data;
   const tipo = obj.tipo || 'libro', prev = obj.id && bookById(obj.id);
   let dup = obj.isbn && findByIsbn(obj.isbn, obj.id);
   if (dup && !obj.id && obj.compra === '1') {
@@ -2747,7 +2973,7 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); refreshDupButton(); checkEbookStorage(); $('#dlg-data').showModal(); };
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-discogs').value = discogsToken(); $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); refreshDupButton(); checkEbookStorage(); $('#dlg-data').showModal(); };
 $('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
 $('#btn-sync').onclick = () => syncNow();
 $('#btn-logout').onclick = () => endSession();
@@ -2783,6 +3009,7 @@ $('#btn-titulo-bib').onclick = async () => {
   S.config = await api('setConfig', { tituloBib: t }); applyTitle(); toast(t ? 'Título cambiado' : 'Título restablecido: ' + DEFAULT_TITLE);
 };
 $('#in-titulo-bib').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-titulo-bib').click(); } });
+$('#btn-discogs').onclick = async () => { const v = $('#in-discogs').value.trim(); await api('setConfig', { discogsToken: v }); toast(v ? 'Token de Discogs guardado' : 'Token de Discogs eliminado'); };
 $('#btn-gbkey').onclick = async () => { await api('setConfig', { gbKey: $('#in-gbkey').value.trim() }); toast($('#in-gbkey').value.trim() ? 'Clave guardada' : 'Clave eliminada'); };
 $('#in-import').onchange = guard(async () => { const f = $('#in-import').files[0]; $('#in-import').value = ''; if (f) await importFile(f); });
 

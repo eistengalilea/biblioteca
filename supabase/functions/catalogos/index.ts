@@ -279,10 +279,44 @@ export { TARGETS, parseMarc, parseMarcXml, z3950Search };
 
 /* ===================== Servidor HTTP (Supabase) ===================== */
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
+/* ===================== Juegos: código de barras (UPCitemdb) y BoardGameGeek ===================== */
+const jsonResp = (d: any, st = 200) => new Response(JSON.stringify(d), { status: st, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
+async function eanLookup(code: string) {
+  const r = await fetch('https://api.upcitemdb.com/prod/trial/lookup?upc=' + encodeURIComponent(code), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(9000) });
+  if (!r.ok) return { items: [], error: 'upcitemdb ' + r.status };
+  const j = await r.json();
+  return { items: (j.items || []).map((it: any) => ({ fuente: 'UPCitemdb', titulo: it.title || '', marca: it.brand || '', descripcion: it.description || '', categoria: it.category || '', portada: (it.images || [])[0] || '' })) };
+}
+const xmlDec = (t: string) => String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#039;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n));
+const xmlAttr = (blk: string, tag: string) => { const m = blk.match(new RegExp('<' + tag + '\\s[^>]*value="([^"]*)"')); return m ? xmlDec(m[1]) : ''; };
+async function bggSearch(q: string) {
+  const token = (globalThis as any).Deno?.env?.get('BGG_TOKEN');
+  if (!token) return { items: [], error: 'sin BGG_TOKEN' };
+  const H = { Authorization: 'Bearer ' + token };
+  const s = await (await fetch('https://boardgamegeek.com/xmlapi2/search?type=boardgame,boardgameexpansion&query=' + encodeURIComponent(q), { headers: H, signal: AbortSignal.timeout(9000) })).text();
+  const ids = [...s.matchAll(/<item[^>]*id="(\d+)"/g)].map(m => m[1]).slice(0, 8);
+  if (!ids.length) return { items: [] };
+  const t = await (await fetch('https://boardgamegeek.com/xmlapi2/thing?id=' + ids.join(','), { headers: H, signal: AbortSignal.timeout(9000) })).text();
+  const items = [...t.matchAll(/<item\s[^>]*id="(\d+)"[^>]*>([\s\S]*?)<\/item>/g)].map(([, id, b]) => {
+    const name = (b.match(/<name\s+type="primary"[^>]*value="([^"]*)"/) || [])[1] || '';
+    const links = (type: string) => [...b.matchAll(new RegExp('<link\\s+type="' + type + '"[^>]*value="([^"]*)"', 'g'))].map(m => xmlDec(m[1]));
+    const min = xmlAttr(b, 'minplayers'), max = xmlAttr(b, 'maxplayers'), time = xmlAttr(b, 'playingtime'), age = xmlAttr(b, 'minage');
+    return { fuente: 'BoardGameGeek', id, titulo: xmlDec(name), anio: xmlAttr(b, 'yearpublished'), jugadores: min && min !== '0' ? (max && max !== min ? min + '-' + max : min) : '',
+      duracion: time && time !== '0' ? time + ' min' : '', edad: age && age !== '0' ? age + '+' : '', autor: links('boardgamedesigner').slice(0, 3).join('; '),
+      editorial: links('boardgamepublisher').slice(0, 2).join(', '), genero: links('boardgamecategory').slice(0, 2).join(', '),
+      portada: ((b.match(/<image>([^<]*)<\/image>/) || [])[1] || '').trim(), miniatura: ((b.match(/<thumbnail>([^<]*)<\/thumbnail>/) || [])[1] || '').trim() };
+  });
+  return { items: ids.map(i => items.find(x => x.id === i)).filter(Boolean) };
+}
+
 if (typeof Deno !== 'undefined' && Deno.serve) {
   Deno.serve(async req => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
     const u = new URL(req.url); const isbn = u.searchParams.get('isbn') || '';
+    try {
+      const ean = u.searchParams.get('ean'); if (ean) return /^\d{8,14}$/.test(ean) ? jsonResp(await eanLookup(ean)) : jsonResp({ error: 'código no válido' }, 400);
+      const bgg = u.searchParams.get('bgg'); if (bgg) return jsonResp(await bggSearch(bgg.slice(0, 120)));
+    } catch (e) { return jsonResp({ items: [], error: String((e as any)?.message || e) }); }
     if (!/^[0-9Xx-]{10,17}$/.test(isbn)) return new Response(JSON.stringify({ error: 'isbn no válido' }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
     const only = u.searchParams.get('fuentes'); const data = await searchAll(isbn, only ? only.split(',') : null);
     return new Response(JSON.stringify(data), { headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
