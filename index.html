@@ -459,6 +459,7 @@
     <button data-sec="libro" data-ico="book">Biblioteca <b id="n-libro"></b></button>
     <button data-sec="vinilo" data-ico="disc">Vinilos <b id="n-vinilo"></b></button>
     <button data-sec="juego" data-ico="die">Juegos <b id="n-juego"></b></button>
+    <button data-sec="prestamos" data-ico="loan">Préstamos <b id="n-prestamos"></b></button>
     <button data-sec="compra" data-ico="bag">Futuras compras <b id="n-compra"></b></button>
   </div>
 </header>
@@ -472,7 +473,7 @@
 
   <!-- VINILOS -->
   <section class="view" id="view-vinilos">
-    <div class="sec-head"><div><h2>Vinilos</h2><p class="muted" id="vin-sub"></p></div></div>
+    <div class="sec-head"><div><h2>Vinilos</h2><p class="muted" id="vin-sub"></p></div><button class="btn small" data-loans="vinilo">📤 Préstamos de vinilos</button></div>
     <div class="toolbar">
       <input type="search" id="vq" placeholder="Buscar por artista, disco, sello, género, canción…" aria-label="Buscar vinilos">
       <select id="v-sort" aria-label="Ordenar"><option value="autor">Artista A-Z</option><option value="recientes">Recientes</option><option value="titulo">Título A-Z</option><option value="anio">Año</option><option value="valoracion">Mejor valorados</option></select>
@@ -485,7 +486,7 @@
 
   <!-- JUEGOS -->
   <section class="view" id="view-juegos">
-    <div class="sec-head"><div><h2>Juegos</h2><p class="muted" id="jue-sub"></p></div></div>
+    <div class="sec-head"><div><h2>Juegos</h2><p class="muted" id="jue-sub"></p></div><button class="btn small" data-loans="juego">📤 Préstamos de juegos</button></div>
     <div class="toolbar">
       <input type="search" id="jq" placeholder="Buscar por nombre, autor, editorial, plataforma…" aria-label="Buscar juegos">
       <select id="j-sort" aria-label="Ordenar"><option value="titulo">Nombre A-Z</option><option value="recientes">Recientes</option><option value="duracion">Más cortos primero</option><option value="valoracion">Mejor valorados</option><option value="anio">Año</option></select>
@@ -539,9 +540,10 @@
   <!-- PRÉSTAMOS (circulación) -->
   <section class="view" id="view-prestamos">
     <div class="row" style="justify-content:space-between;margin-bottom:12px">
-      <h2 style="font-size:20px">Libros prestados</h2>
+      <h2 style="font-size:20px">Préstamos</h2>
       <button class="btn" id="btn-new-loan">+ Registrar préstamo</button>
     </div>
+    <div class="chips" id="loan-chips"></div>
     <div id="loans-active"></div>
     <h3 style="margin:22px 0 10px;font-size:16px" class="muted">Historial</h3>
     <div id="loans-history"></div>
@@ -1673,6 +1675,7 @@ const ICON = {
   users: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 13.5a5.5 5.5 0 0 1 3 5.5"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  loan: '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const ico = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ''}</svg>`;
@@ -1699,7 +1702,7 @@ function gtinOk(d) {
 const gtinName = d => d.length === 12 ? 'UPC-A' : d.length === 8 ? 'EAN-8' : 'EAN-13';
 
 /* --- Navegación por secciones --- */
-const SECS = { home: 'view-home', libro: null, vinilo: 'view-vinilos', juego: 'view-juegos', compra: 'view-compras' };
+const SECS = { home: 'view-home', libro: null, vinilo: 'view-vinilos', juego: 'view-juegos', prestamos: 'view-prestamos', compra: 'view-compras' };
 S.section = 'home'; S.libView = 'catalogo';
 function goSection(sec, push) {
   if (!(sec in SECS)) sec = 'home';
@@ -1724,7 +1727,7 @@ function renderHome() {
   const L = libBooks(), V = ownedOf('vinilo'), J = ownedOf('juego'), W = wishes();
   const total = W.reduce((s, b) => s + priceNum(b.precio), 0);
   const reading = L.filter(b => b.estado === 'Leyendo').length;
-  [['libro', L], ['vinilo', V], ['juego', J], ['compra', W]].forEach(([k, l]) => { const el = $('#n-' + k); if (el) el.textContent = l.length || ''; });
+  [['libro', L], ['vinilo', V], ['juego', J], ['compra', W], ['prestamos', S.loans.filter(l => !l.fechaDevolucion)]].forEach(([k, l]) => { const el = $('#n-' + k); if (el) el.textContent = l.length || ''; });
   $('#home-sum').textContent = (L.length + V.length + J.length + W.length) ? [plural(L.length, 'libro', 'libros'), plural(V.length, 'vinilo', 'vinilos'), plural(J.length, 'juego', 'juegos'), plural(W.length, 'futura compra', 'futuras compras')].join(' · ') : 'Empieza por la estantería que quieras: cada una se llena con su botón «+ Añadir».';
   const ph = ['#3A4452', '#9AA3AD', '#C79C5A', '#F2EEE7', '#2a2f37', '#1C1F24'];
   const recentL = [...L].sort(byRecent).slice(0, 11);
@@ -1755,8 +1758,9 @@ function colFiltered(t) {
   const c = COL[t], words = norm($(c.q).value).split(/\s+/).filter(Boolean);
   const list = ownedOf(t).filter(b => {
     if (c.chip) {
-      if (t === 'vinilo' && b.formato !== c.chip) return false;
-      if (t === 'juego') { const p = parsePlayers(b.jugadores), n = c.chip === '6+' ? 6 : +c.chip; if (!p || (c.chip === '6+' ? p[1] < 6 : (n < p[0] || n > p[1]))) return false; }
+      if (c.chip === '__lent') { if (!activeLoan(b.id)) return false; }
+      else if (t === 'vinilo' && b.formato !== c.chip) return false;
+      else if (t === 'juego') { const p = parsePlayers(b.jugadores), n = c.chip === '6+' ? 6 : +c.chip; if (!p || (c.chip === '6+' ? p[1] < 6 : (n < p[0] || n > p[1]))) return false; }
     }
     if (!words.length) return true;
     const hay = norm([b.titulo, b.autor, b.editorial, b.genero, b.etiquetas, b.notas, b.ubicacion, b.anio, b.isbn, b.formato, b.plataforma, b.pistas].join(' '));
@@ -1803,8 +1807,9 @@ function renderVinilos() {
   $('#vin-sub').textContent = all.length ? `${plural(all.length, 'disco', 'discos')} · ${plural(new Set(all.map(b => artistKey(b.autor)).filter(Boolean)).size, 'artista', 'artistas')}` : '';
   const fm = {}; all.forEach(b => { if (b.formato) fm[b.formato] = (fm[b.formato] || 0) + 1; });
   const fmts = FORMATOS.vinilo.filter(f => fm[f]).concat(Object.keys(fm).filter(f => !FORMATOS.vinilo.includes(f)));
-  if (c.chip && !fm[c.chip]) c.chip = '';
-  $(c.chips).innerHTML = fmts.length > 1 ? chipsHtml([['', 'Todos', all.length], ...fmts.map(f => [f, f, fm[f]])], c.chip) : '';
+  const lentN = all.filter(b => activeLoan(b.id)).length;
+  if (c.chip && c.chip !== '__lent' && !fm[c.chip]) c.chip = ''; if (c.chip === '__lent' && !lentN) c.chip = '';
+  $(c.chips).innerHTML = fmts.length > 1 || lentN ? chipsHtml([['', 'Todos', all.length], ...(fmts.length > 1 ? fmts.map(f => [f, f, fm[f]]) : []), ...(lentN ? [['__lent', '📤 Prestados', lentN]] : [])], c.chip) : '';
   if (!all.length) { out.innerHTML = emptyCol('vinilo', 'Tu colección de vinilos está vacía'); return; }
   const list = colFiltered('vinilo');
   if (!list.length) { out.innerHTML = '<div class="empty">No hay discos que coincidan con la búsqueda.</div>'; return; }
@@ -1839,10 +1844,11 @@ function renderJuegos() {
   const c = COL.juego, all = ownedOf('juego'), out = $(c.out);
   $('#jue-sub').textContent = all.length ? plural(all.length, 'juego', 'juegos') : '';
   const withP = all.filter(b => parsePlayers(b.jugadores));
-  $(c.chips).innerHTML = withP.length ? `<span class="muted" style="align-self:center;font-size:13px;margin-right:2px">¿Cuántos jugáis?</span>` + chipsHtml([['', 'Da igual'], ['1', 'Solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6+', '6 o más']], c.chip) : '';
+  const lentJ = all.filter(b => activeLoan(b.id)).length; if (c.chip === '__lent' && !lentJ) c.chip = '';
+  $(c.chips).innerHTML = (withP.length ? `<span class="muted" style="align-self:center;font-size:13px;margin-right:2px">¿Cuántos jugáis?</span>` + chipsHtml([['', 'Da igual'], ['1', 'Solo'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6+', '6 o más']], c.chip) : '') + (lentJ ? chipsHtml([['__lent', '📤 Prestados', lentJ]], c.chip) : '');
   if (!all.length) { out.innerHTML = emptyCol('juego', 'Tu estantería de juegos está vacía'); return; }
   const list = colFiltered('juego');
-  if (!list.length) { out.innerHTML = `<div class="empty">No hay juegos que coincidan${c.chip ? ' con ese número de jugadores' : ''}.</div>`; return; }
+  if (!list.length) { out.innerHTML = `<div class="empty">No hay juegos que coincidan${c.chip === '__lent' ? '' : c.chip ? ' con ese número de jugadores' : ''}.</div>`; return; }
   if (c.layout === 'list') {
     out.innerHTML = `<table><thead><tr><th></th><th>Juego</th><th class="hide-sm">Autor / estudio</th><th>Jugadores</th><th class="hide-sm">Duración</th><th class="hide-sm">Edad</th><th class="hide-sm">Tipo</th><th class="hide-sm">Valoración</th></tr></thead><tbody>${list.map(b => `<tr class="clickable" data-id="${b.id}"><td>${b.portada ? `<img class="list-cover" style="height:40px;width:40px" src="${esc(b.portada)}" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}</td><td><b>${esc(b.titulo)}</b></td><td class="hide-sm">${esc(b.autor)}</td><td>${esc(b.jugadores)}</td><td class="hide-sm">${esc(b.duracion)}</td><td class="hide-sm">${esc(b.edad)}</td><td class="hide-sm">${esc(b.formato)}${b.plataforma ? ' · ' + esc(b.plataforma) : ''}</td><td class="hide-sm stars">${stars(b.valoracion)}</td></tr>`).join('')}</tbody></table>`;
     return;
@@ -2941,8 +2947,9 @@ $('#book-form').addEventListener('submit', async e => {
 
 /* ===== Préstamos ===== */
 function openLoanForm(bookId) {
+  if (!bookId && S.loanTipo && S.section === 'prestamos') S.loanForm = S.loanTipo; else S.loanForm = '';
   const f = $('#loan-form'); f.reset();
-  const avail = S.books.filter(b => !isWish(b) && !activeLoan(b.id) && b.estado !== 'Deseado').sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+  const avail = S.books.filter(b => !isWish(b) && !activeLoan(b.id) && b.estado !== 'Deseado' && (!S.loanForm || tipoOf(b) === S.loanForm)).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   if (!avail.length) return toast('No hay libros disponibles para prestar');
   $('#loan-book').innerHTML = avail.map(b => `<option value="${b.id}">${tipoOf(b) === 'libro' ? '' : (tipoOf(b) === 'vinilo' ? '💿 ' : '🎲 ')}${esc(b.titulo)}${b.autor ? ' · ' + esc(b.autor) : ''}</option>`).join('');
   if (bookId) $('#loan-book').value = bookId;
@@ -2957,24 +2964,32 @@ $('#loan-form').addEventListener('submit', async e => {
   S.loans.push(saved); $('#dlg-loan').close(); renderAll(); toast('Préstamo registrado');
 });
 
+S.loanTipo = '';
+const loanTipoOf = l => { const b = bookById(l.libroId); return b ? tipoOf(b) : 'libro'; };
 function renderLoans() {
-  const active = S.loans.filter(l => !l.fechaDevolucion).sort((a, b) => (a.fechaPrevista || '9').localeCompare(b.fechaPrevista || '9'));
-  const hist = S.loans.filter(l => l.fechaDevolucion).sort((a, b) => b.fechaDevolucion.localeCompare(a.fechaDevolucion));
+  const T = S.loanTipo, mine = S.loans.filter(l => !T || loanTipoOf(l) === T);
+  const active = mine.filter(l => !l.fechaDevolucion).sort((a, b) => (a.fechaPrevista || '9').localeCompare(b.fechaPrevista || '9'));
+  const hist = mine.filter(l => l.fechaDevolucion).sort((a, b) => b.fechaDevolucion.localeCompare(a.fechaDevolucion));
+  const nAct = t => S.loans.filter(l => !l.fechaDevolucion && (!t || loanTipoOf(l) === t)).length;
+  $('#loan-chips').innerHTML = chipsHtml([['', 'Todo', nAct('')], ...Object.keys(TIPOS).map(t => [t, TIPOS[t].pl.replace(/^./, c => c.toUpperCase()), nAct(t)])], T).replace(/data-chip=/g, 'data-lt=');
   const row = (l, isActive) => {
-    const b = bookById(l.libroId) || { titulo: '(libro eliminado)' };
+    const b = bookById(l.libroId) || { titulo: '(artículo eliminado)' }, t = tipoOf(b);
     const late = isActive && l.fechaPrevista && l.fechaPrevista < today();
-    return `<tr class="clickable" data-id="${esc(l.libroId)}"><td><b>${esc(b.titulo)}</b><br><span class="muted">${esc(b.autor || '')}</span></td>
+    return `<tr class="clickable" data-id="${esc(l.libroId)}"><td><span class="muted" style="display:inline-flex;vertical-align:middle;margin-right:4px">${ico(TIPOS[t].ico)}</span><b>${esc(b.titulo)}</b><br><span class="muted">${esc(b.autor || '')}</span></td>
       <td>${esc(l.persona)}</td><td>${fmtDate(l.fechaPrestamo)}</td>
       <td class="${late ? 'overdue' : ''}">${isActive ? (fmtDate(l.fechaPrevista) || '—') + (late ? ' (vencido)' : '') : fmtDate(l.fechaDevolucion)}</td>
       <td style="white-space:nowrap">${isActive ? `<button class="btn small" data-return="${l.id}">Devuelto</button>` : ''} <button class="btn small danger" data-dloan="${l.id}" title="Borrar registro">×</button></td></tr>`;
   };
+  const what = T ? TIPOS[T].pl : 'artículos';
   $('#loans-active').innerHTML = active.length
-    ? `<table><thead><tr><th>Libro</th><th>Persona</th><th>Prestado</th><th>Vuelve</th><th></th></tr></thead><tbody>${active.map(l => row(l, true)).join('')}</tbody></table>`
-    : `<div class="empty">No tienes libros prestados ahora mismo.</div>`;
+    ? `<table><thead><tr><th>Título</th><th>Persona</th><th>Prestado</th><th>Vuelve</th><th></th></tr></thead><tbody>${active.map(l => row(l, true)).join('')}</tbody></table>`
+    : `<div class="empty">No tienes ${what} prestados ahora mismo.</div>`;
   $('#loans-history').innerHTML = hist.length
-    ? `<table><thead><tr><th>Libro</th><th>Persona</th><th>Prestado</th><th>Devuelto</th><th></th></tr></thead><tbody>${hist.map(l => row(l, false)).join('')}</tbody></table>`
+    ? `<table><thead><tr><th>Título</th><th>Persona</th><th>Prestado</th><th>Devuelto</th><th></th></tr></thead><tbody>${hist.map(l => row(l, false)).join('')}</tbody></table>`
     : `<p class="muted">Sin historial todavía.</p>`;
 }
+$('#loan-chips').onclick = e => { const b = e.target.closest('[data-lt]'); if (b) { S.loanTipo = b.dataset.lt; renderLoans(); } };
+function showLoans(tipo) { S.loanTipo = tipo || ''; renderLoans(); goSection('prestamos'); }
 $('#view-prestamos').addEventListener('click', async e => {
   const r = e.target.closest('[data-return]'), d = e.target.closest('[data-dloan]');
   if (r) { e.stopPropagation(); const l = S.loans.find(x => x.id === r.dataset.return); Object.assign(l, await api('saveLoan', { id: l.id, fechaDevolucion: today() })); renderAll(); toast('Préstamo devuelto'); return; }
@@ -3032,12 +3047,13 @@ function renderStats() {
 /* ===== Eventos generales ===== */
 $$('nav button').forEach(btn => btn.onclick = () => {
   $$('nav button').forEach(b => b.classList.toggle('on', b === btn));
-  S.libView = btn.dataset.view;
+  S.libView = btn.dataset.view; if (btn.dataset.view === 'prestamos') { S.loanTipo = 'libro'; renderLoans(); }
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + btn.dataset.view));
 });
 $('#btn-add').onclick = () => openChooser(false);
 $$('[data-ico]').forEach(el => el.insertAdjacentHTML('afterbegin', ico(el.dataset.ico)));
-$('.secbar').onclick = e => { const b = e.target.closest('[data-sec]'); if (b) goSection(b.dataset.sec); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-loans]'); if (b) showLoans(b.dataset.loans); });
+$('.secbar').onclick = e => { const b = e.target.closest('[data-sec]'); if (b) b.dataset.sec === 'prestamos' ? showLoans(S.loanTipo === 'libro' ? '' : S.loanTipo) : goSection(b.dataset.sec); };
 $('#home-tiles').onclick = e => { const b = e.target.closest('[data-sec]'); if (b) goSection(b.dataset.sec); };
 $('.brand').onclick = () => goSection('home');
 $('.brand').setAttribute('role', 'link'); $('.brand').title = 'Inicio';
