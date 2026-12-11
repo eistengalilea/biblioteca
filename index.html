@@ -758,6 +758,8 @@
           <input id="in-discogs" placeholder="Token de Discogs (opcional)" autocomplete="off" style="flex:1;min-width:200px">
           <button class="btn small" id="btn-discogs">Guardar</button>
         </div>
+        <p style="margin-top:10px"><b>Reconocer portadas por foto:</b> pega tu clave de API de Anthropic (console.anthropic.com › API keys) y la foto de un juego o disco se identifica por su imagen. Cuesta unos céntimos por foto. La clave se guarda solo en este dispositivo (no se sincroniza). Sin clave, la app solo lee el texto de la portada.</p>
+        <div class="row"><input id="in-aikey" type="password" placeholder="Clave de API de Anthropic (opcional)" autocomplete="off" style="flex:1;min-width:200px"><button class="btn small" id="btn-aikey">Guardar</button></div>
         <p style="margin-top:10px">Juegos: Wikidata, Wikipedia y Open Products Facts. Con la función «catalogos» instalada en tu Supabase se añaden UPCitemdb (códigos de barras) y, si le pones un token de BoardGameGeek, BoardGameGeek (ver README).</p>
       </div>
     </div>
@@ -2244,6 +2246,25 @@ function titleCandidates(data) {
   lines.sort((a, b) => b.h - a.h);
   const seen = new Set(); return lines.map(l => l.t).filter(t => { const k = norm(t); return !seen.has(k) && seen.add(k); }).slice(0, 6);
 }
+/* Reconocimiento de la imagen con la IA de visión de Claude (clave personal guardada solo en este dispositivo) */
+const AI_KEY = 'miBiblioteca.aiKey', aiKey = () => localStorage.getItem(AI_KEY) || '';
+async function identifyCover(file, tipo, onStatus) {
+  const bmp = await photoBitmap(file);
+  PHOTO.data = scaledCanvas(bmp, 420).toDataURL('image/jpeg', 0.72);
+  const b64 = scaledCanvas(bmp, 1024).toDataURL('image/jpeg', 0.85).split(',')[1];
+  onStatus('Reconociendo la portada con IA…');
+  const what = tipo === 'vinilo' ? 'disco de vinilo (álbum)' : 'juego (de mesa, cartas, rol, puzle o videojuego)';
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(40000) : undefined,
+    headers: { 'content-type': 'application/json', 'x-api-key': aiKey(), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 300, messages: [{ role: 'user', content: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } },
+      { type: 'text', text: `Esta foto muestra la portada o caja de un ${what}. Identifícalo por su aspecto (ilustración, logotipo, diseño), no solo por el texto. Responde SOLO con JSON: {"titulo":"nombre oficial más habitual","autor":"autor, diseñador o artista si lo sabes","anio":"año si lo sabes","alternativas":["otros 2 posibles títulos si dudas"],"seguro":true|false}. Si no es ${tipo === 'vinilo' ? 'un disco' : 'un juego'} o no lo reconoces, responde {"titulo":""}.` }] }] }) });
+  if (r.status === 401) throw new Error('la clave de API no es válida');
+  if (!r.ok) throw new Error('el servicio respondió ' + r.status);
+  const j = await r.json(), txt = ((j.content || []).find(c => c.type === 'text') || {}).text || '';
+  const o = JSON.parse((txt.match(/\{[\s\S]*\}/) || ['{}'])[0]);
+  return [o.titulo].concat(o.alternativas || []).filter(Boolean).map(t => ({ t, autor: o.autor || '', anio: o.anio || '' }));
+}
 async function readCoverPhoto(file, onStatus) {
   const bmp = await photoBitmap(file);
   PHOTO.data = scaledCanvas(bmp, 420).toDataURL('image/jpeg', 0.72);
@@ -2727,13 +2748,23 @@ $('#in-photo').onchange = async e => {
   const box = $('#photo-box'), st = t => $('#photo-status').textContent = t;
   box.hidden = false; $('#photo-chips').innerHTML = ''; $('#photo-prev').src = URL.createObjectURL(file); $('#photo-use').checked = true;
   try {
-    const cands = await readCoverPhoto(file, st);
+    let cands;
+    if (aiKey()) {
+      const ai = await identifyCover(file, formTipo(), st);
+      cands = ai.map(x => x.t);
+      if (ai[0]) st('Reconocido: «' + ai[0].t + '»' + (ai[0].autor ? ' · ' + ai[0].autor : '') + '. Si no es, toca otra opción:');
+      else st('La IA no reconoce esta portada. Prueba con otra foto más de frente o escribe el nombre.');
+      if (!cands.length) return;
+      $('#photo-chips').innerHTML = cands.map((c, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-q="${esc(c)}">${esc(c)}</button>`).join('');
+      $('#in-ext').value = cands[0]; $('#btn-ext').click(); return;
+    }
+    cands = await readCoverPhoto(file, st);
     if (!cands.length) { st('No consigo leer el título en la foto. Escríbelo arriba y pulsa Buscar (la foto puede quedarse como portada).'); return; }
     st('He leído esto en la portada. Toca otra línea si no es el título:');
     $('#photo-chips').innerHTML = cands.map((c, i) => `<button type="button" class="chip ${i ? '' : 'on'}" data-q="${esc(c)}">${esc(c)}</button>`).join('');
     $('#in-ext').value = cands.slice(0, cands[0].length < 6 && cands[1] ? 2 : 1).join(' ');
     $('#btn-ext').click();
-  } catch (err) { st('No se pudo leer la foto (' + (err.message || err) + '). Puedes escribir el nombre y usar la foto como portada.'); }
+  } catch (err) { st('No se pudo reconocer la foto (' + (err.message || err) + '). Puedes escribir el nombre y usar la foto como portada.'); }
 };
 $('#photo-chips').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; $$('#photo-chips .chip').forEach(c => c.classList.toggle('on', c === b)); $('#in-ext').value = b.dataset.q; $('#btn-ext').click(); };
 $('#in-ext').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-ext').click(); } });
@@ -2973,7 +3004,7 @@ document.addEventListener('click', e => { if (e.target.matches('[data-close]')) 
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 
 /* ===== Datos ===== */
-$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-discogs').value = discogsToken(); $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); refreshDupButton(); checkEbookStorage(); $('#dlg-data').showModal(); };
+$('#btn-data').onclick = () => { setSync(SYNC.state, SYNC.msg); $('#in-gbkey').value = (DB.config && DB.config.gbKey) || ''; $('#in-discogs').value = discogsToken(); $('#in-aikey').value = aiKey(); $('#in-titulo-bib').value = (DB.config && DB.config.tituloBib) || ''; checkCatalogos(); refreshDupButton(); checkEbookStorage(); $('#dlg-data').showModal(); };
 $('#sync-pill').onclick = () => { syncNow(); toast(SYNC.state === 'error' ? 'Error al sincronizar: ' + SYNC.msg : 'Sincronizando…'); };
 $('#btn-sync').onclick = () => syncNow();
 $('#btn-logout').onclick = () => endSession();
@@ -3009,6 +3040,7 @@ $('#btn-titulo-bib').onclick = async () => {
   S.config = await api('setConfig', { tituloBib: t }); applyTitle(); toast(t ? 'Título cambiado' : 'Título restablecido: ' + DEFAULT_TITLE);
 };
 $('#in-titulo-bib').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('#btn-titulo-bib').click(); } });
+$('#btn-aikey').onclick = () => { const v = $('#in-aikey').value.trim(); v ? localStorage.setItem(AI_KEY, v) : localStorage.removeItem(AI_KEY); toast(v ? 'Clave guardada en este dispositivo' : 'Clave eliminada'); };
 $('#btn-discogs').onclick = async () => { const v = $('#in-discogs').value.trim(); await api('setConfig', { discogsToken: v }); toast(v ? 'Token de Discogs guardado' : 'Token de Discogs eliminado'); };
 $('#btn-gbkey').onclick = async () => { await api('setConfig', { gbKey: $('#in-gbkey').value.trim() }); toast($('#in-gbkey').value.trim() ? 'Clave guardada' : 'Clave eliminada'); };
 $('#in-import').onchange = guard(async () => { const f = $('#in-import').files[0]; $('#in-import').value = ''; if (f) await importFile(f); });
